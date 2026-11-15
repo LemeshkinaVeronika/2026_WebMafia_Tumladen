@@ -1,6 +1,7 @@
 package service
 
 import (
+	"bytes"
 	"encoding/json"
 	"strings"
 	"time"
@@ -32,7 +33,12 @@ func (e *Engine) NormalizeRoomSettings(raw json.RawMessage) (model.JSONB, error)
 	settings := defaultRoomSettings()
 
 	if len(raw) > 0 && string(raw) != "null" {
-		if err := json.Unmarshal(raw, &settings); err != nil {
+		decoder := json.NewDecoder(bytes.NewReader(raw))
+		decoder.DisallowUnknownFields()
+		if !json.Valid(raw) {
+			return nil, gameService.ErrInvalidRoomSettings
+		}
+		if err := decoder.Decode(&settings); err != nil {
 			return nil, gameService.ErrInvalidRoomSettings
 		}
 	}

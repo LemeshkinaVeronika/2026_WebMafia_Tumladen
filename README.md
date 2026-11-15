@@ -52,3 +52,24 @@ make docker-down
 
 ## Реализация
 - [Ссылка на deploy](http://87.239.104.134:8080/)
+
+## Тесты
+
+```sh
+go test ./...
+go vet ./...
+```
+
+Для интеграционных проверок истории профиля, архивации комнат и параллельных
+изменений настроек задайте адрес отдельной тестовой PostgreSQL. Тесты создают
+собственные схемы, применяют миграции и удаляют схемы после завершения; нужны
+права `CREATE SCHEMA`.
+
+```sh
+export ROOM_HISTORY_TEST_DATABASE_URL='postgres://postgres:postgres@localhost:5432/tumladen_test?sslmode=disable'
+export USER_HISTORY_TEST_DATABASE_URL="$ROOM_HISTORY_TEST_DATABASE_URL"
+export REDIS_TEST_URL='redis://localhost:6379/15'
+go test ./...
+```
+
+CI поднимает тестовые PostgreSQL и Redis и выполняет эти проверки автоматически.

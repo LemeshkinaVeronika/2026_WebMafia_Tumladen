@@ -1,7 +1,9 @@
 package dto
 
 import (
+	"bytes"
 	"encoding/json"
+	"errors"
 
 	"github.com/webmafia/tumladan/internal/model"
 )
@@ -34,21 +36,46 @@ type LeaveRoomRequest struct {
 }
 
 type UpdateRoomSettingsRequest struct {
-	Name       string          `json:"name"`
+	RoomID     string          `json:"roomId"`
+	Name       *string         `json:"name,omitempty"`
 	IsPrivate  *bool           `json:"isPrivate,omitempty"`
-	GameType   string          `json:"gameType"`
-	MaxPlayers int             `json:"maxPlayers"`
-	Settings   json.RawMessage `json:"settings"`
+	GameType   *string         `json:"gameType,omitempty"`
+	MaxPlayers *int            `json:"maxPlayers,omitempty"`
+	Settings   json.RawMessage `json:"settings,omitempty"`
+}
+
+func (r *UpdateRoomSettingsRequest) UnmarshalJSON(data []byte) error {
+	var fields map[string]json.RawMessage
+	if err := json.Unmarshal(data, &fields); err != nil {
+		return err
+	}
+	if fields == nil {
+		return errors.New("room settings patch must be an object")
+	}
+	for _, value := range fields {
+		if bytes.Equal(bytes.TrimSpace(value), []byte("null")) {
+			return errors.New("room settings patch fields cannot be null")
+		}
+	}
+	type request UpdateRoomSettingsRequest
+	var decoded request
+	decoder := json.NewDecoder(bytes.NewReader(data))
+	decoder.DisallowUnknownFields()
+	if err := decoder.Decode(&decoded); err != nil {
+		return err
+	}
+	*r = UpdateRoomSettingsRequest(decoded)
+	return nil
 }
 
 type UpdateRoomSettingsServiceRequest struct {
 	ActorID    string          `json:"actorId"`
 	RoomID     string          `json:"roomId"`
-	Name       string          `json:"name"`
+	Name       *string         `json:"name,omitempty"`
 	IsPrivate  *bool           `json:"isPrivate,omitempty"`
-	GameType   string          `json:"gameType"`
-	MaxPlayers int             `json:"maxPlayers"`
-	Settings   json.RawMessage `json:"settings"`
+	GameType   *string         `json:"gameType,omitempty"`
+	MaxPlayers *int            `json:"maxPlayers,omitempty"`
+	Settings   json.RawMessage `json:"settings,omitempty"`
 }
 
 type StartRoomRequest struct {

@@ -181,7 +181,10 @@ func (r *Repository) GetByID(ctx context.Context, roomID string) (*model.Room, e
 	return &room, nil
 }
 
-func (r *Repository) UpdateSettings(ctx context.Context, roomID, name string, isPrivate bool, gameType string, maxPlayers int, settings model.JSONB, reservedSlots int) (*model.Room, []model.RoomParticipant, error) {
+// UpdateSettings invokes update with the current room and participants while the
+// room row is locked. The callback must only validate and update the room in
+// memory; it must not perform I/O or call back into this repository.
+func (r *Repository) UpdateSettings(ctx context.Context, roomID string, update func(*model.Room, []model.RoomParticipant) error) (*model.Room, []model.RoomParticipant, error) {
 	const op = "room.repository.postgres.UpdateRoomSettings"
 
 	tx, err := r.db.BeginTx(ctx, nil)
@@ -202,12 +205,11 @@ func (r *Repository) UpdateSettings(ctx context.Context, roomID, name string, is
 		return nil, nil, fmt.Errorf("[%s]: list participants failed: %w", op, err)
 	}
 
-	if len(participants)+reservedSlots > maxPlayers {
-		return nil, nil, ErrMaxPlayersLessThanParticipants
+	if update == nil {
+		return nil, nil, fmt.Errorf("[%s]: missing settings update", op)
 	}
-
-	if room.Status != model.RoomStatusWaiting {
-		return nil, nil, ErrRoomSettingsLocked
+	if err := update(room, participants); err != nil {
+		return nil, nil, err
 	}
 
 	query := `
@@ -223,15 +225,10 @@ func (r *Repository) UpdateSettings(ctx context.Context, roomID, name string, is
 `
 
 	var updatedAt time.Time
-	if err := tx.QueryRowContext(ctx, query, roomID, name, isPrivate, gameType, maxPlayers, settings).Scan(&updatedAt); err != nil {
+	if err := tx.QueryRowContext(ctx, query, roomID, room.Name, room.IsPrivate, room.GameType, room.MaxPlayers, room.Settings).Scan(&updatedAt); err != nil {
 		return nil, nil, fmt.Errorf("[%s]: update failed: %w", op, err)
 	}
 
-	room.Name = name
-	room.IsPrivate = isPrivate
-	room.GameType = gameType
-	room.MaxPlayers = maxPlayers
-	room.Settings = settings
 	room.UpdatedAt = updatedAt
 	room.PlayersCount = len(participants)
 

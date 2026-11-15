@@ -1,4 +1,4 @@
-package postgres
+package postgres_test
 
 import (
 	"context"
@@ -17,12 +17,13 @@ import (
 	analyticsPostgres "github.com/webmafia/tumladan/internal/analytics/repository/postgres"
 	"github.com/webmafia/tumladan/internal/event"
 	"github.com/webmafia/tumladan/internal/model"
+	roomPostgres "github.com/webmafia/tumladan/internal/room/repository/postgres"
 )
 
 func TestRoomHistoryIntegrationArchiveKeepsHistoryAndPendingProjection(t *testing.T) {
 	db := roomHistoryIntegrationDB(t)
 	fixture := seedRoomHistory(t, db)
-	repo := New(db)
+	repo := roomPostgres.New(db)
 
 	if err := repo.DeleteRoom(t.Context(), fixture.roomID); err != nil {
 		t.Fatalf("DeleteRoom() error = %v", err)
@@ -52,28 +53,28 @@ func TestRoomHistoryIntegrationArchiveKeepsHistoryAndPendingProjection(t *testin
 	// Existing closed rows may still carry an invite. Their status must hide
 	// them independently of clearing the invite when new rooms are archived.
 	execRoomHistorySQL(t, db, `UPDATE rooms SET invite_code = 'OLD-INVITE' WHERE id = $1`, fixture.roomID)
-	if _, err := repo.GetByID(t.Context(), fixture.roomID); !errors.Is(err, ErrNotFound) {
+	if _, err := repo.GetByID(t.Context(), fixture.roomID); !errors.Is(err, roomPostgres.ErrNotFound) {
 		t.Fatalf("GetByID(closed) error = %v, want ErrNotFound", err)
 	}
-	if _, err := repo.GetByInviteCode(t.Context(), "OLD-INVITE"); !errors.Is(err, ErrNotFound) {
+	if _, err := repo.GetByInviteCode(t.Context(), "OLD-INVITE"); !errors.Is(err, roomPostgres.ErrNotFound) {
 		t.Fatalf("GetByInviteCode(closed) error = %v, want ErrNotFound", err)
 	}
 	if rooms, err := repo.ListPublic(t.Context()); err != nil || len(rooms) != 0 {
 		t.Fatalf("ListPublic() = (%v, %v), want no closed rooms", rooms, err)
 	}
-	if _, _, err := repo.JoinRoom(t.Context(), fixture.roomID, uuid.NewString(), model.ActorTypeUser, "New player", 0); !errors.Is(err, ErrNotFound) {
+	if _, _, err := repo.JoinRoom(t.Context(), fixture.roomID, uuid.NewString(), model.ActorTypeUser, "New player", 0); !errors.Is(err, roomPostgres.ErrNotFound) {
 		t.Fatalf("JoinRoom(closed) error = %v, want ErrNotFound", err)
 	}
-	if _, _, err := repo.UpdateSettings(t.Context(), fixture.roomID, "Changed", false, "carcassonne", 2, model.JSONB(`{}`), 0); !errors.Is(err, ErrNotFound) {
+	if _, _, err := repo.UpdateSettings(t.Context(), fixture.roomID, func(*model.Room, []model.RoomParticipant) error { return nil }); !errors.Is(err, roomPostgres.ErrNotFound) {
 		t.Fatalf("UpdateSettings(closed) error = %v, want ErrNotFound", err)
 	}
-	if _, _, err := repo.StartRoomWithMatch(t.Context(), fixture.roomID, &model.Match{}, nil); !errors.Is(err, ErrNotFound) {
+	if _, _, err := repo.StartRoomWithMatch(t.Context(), fixture.roomID, &model.Match{}, nil); !errors.Is(err, roomPostgres.ErrNotFound) {
 		t.Fatalf("StartRoomWithMatch(closed) error = %v, want ErrNotFound", err)
 	}
-	if err := repo.UpdateStatus(t.Context(), fixture.roomID, model.RoomStatusWaiting); !errors.Is(err, ErrNotFound) {
+	if err := repo.UpdateStatus(t.Context(), fixture.roomID, model.RoomStatusWaiting); !errors.Is(err, roomPostgres.ErrNotFound) {
 		t.Fatalf("UpdateStatus(closed) error = %v, want ErrNotFound", err)
 	}
-	if err := repo.DeleteRoom(t.Context(), fixture.roomID); !errors.Is(err, ErrNotFound) {
+	if err := repo.DeleteRoom(t.Context(), fixture.roomID); !errors.Is(err, roomPostgres.ErrNotFound) {
 		t.Fatalf("repeat DeleteRoom() error = %v, want ErrNotFound", err)
 	}
 	if rooms, err := repo.FindStaleEmptyWaitingRooms(t.Context(), time.Now().Add(time.Hour)); err != nil || len(rooms) != 0 {
@@ -133,6 +134,7 @@ func roomHistoryIntegrationDB(t *testing.T) *sql.DB {
 		t.Fatal(err)
 	}
 	config.RuntimeParams["search_path"] = schema
+	config.RuntimeParams["application_name"] = schema
 	db := stdlib.OpenDB(*config)
 	t.Cleanup(func() { _ = db.Close() })
 	migrations, err := filepath.Glob(filepath.Join("..", "..", "..", "..", "migrations", "*.up.sql"))

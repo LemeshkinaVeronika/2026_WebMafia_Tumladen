@@ -27,6 +27,19 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 15
     services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_DB: tumladen_test
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: postgres
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres -d tumladen_test"
+          --health-interval 5s
+          --health-timeout 3s
+          --health-retries 10
       redis:
         image: redis:7.4-alpine
         ports:
@@ -39,6 +52,8 @@ jobs:
 
     env:
       REDIS_TEST_URL: redis://localhost:6379/15
+      ROOM_HISTORY_TEST_DATABASE_URL: postgres://postgres:postgres@localhost:5432/tumladen_test?sslmode=disable
+      USER_HISTORY_TEST_DATABASE_URL: postgres://postgres:postgres@localhost:5432/tumladen_test?sslmode=disable
 
     steps:
       - name: Check out repository

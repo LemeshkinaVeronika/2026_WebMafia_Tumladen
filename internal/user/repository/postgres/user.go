@@ -213,6 +213,7 @@ func (m *Repository) ListFinishedMatchesByUserID(ctx context.Context, userID str
 	defer rows.Close()
 
 	matches := make([]model.MatchWithPlayers, 0)
+	matchIDs := make([]string, 0)
 	for rows.Next() {
 		var match model.Match
 		if err := rows.Scan(
@@ -231,19 +232,33 @@ func (m *Repository) ListFinishedMatchesByUserID(ctx context.Context, userID str
 			return nil, fmt.Errorf("%s: scan match: %w", op, err)
 		}
 
-		players, err := m.listMatchPlayers(ctx, match.ID)
-		if err != nil {
-			return nil, fmt.Errorf("%s: list match players: %w", op, err)
-		}
-
 		matches = append(matches, model.MatchWithPlayers{
 			Match:   match,
-			Players: players,
+			Players: make([]model.MatchPlayer, 0),
 		})
+		matchIDs = append(matchIDs, match.ID)
 	}
 
 	if err := rows.Err(); err != nil {
 		return nil, fmt.Errorf("%s: rows: %w", op, err)
+	}
+	// Release the first query's connection before borrowing another one. This
+	// must also work when the pool contains a single connection.
+	if err := rows.Close(); err != nil {
+		return nil, fmt.Errorf("%s: close match rows: %w", op, err)
+	}
+	if len(matches) == 0 {
+		return matches, nil
+	}
+
+	playersByMatch, err := m.listMatchPlayersByMatchIDs(ctx, matchIDs)
+	if err != nil {
+		return nil, fmt.Errorf("%s: list match players: %w", op, err)
+	}
+	for i := range matches {
+		if players := playersByMatch[matches[i].Match.ID]; len(players) > 0 {
+			matches[i].Players = players
+		}
 	}
 
 	return matches, nil
@@ -285,22 +300,22 @@ func (m *Repository) ListGameStatsByUserID(ctx context.Context, userID string) (
 	return stats, nil
 }
 
-func (m *Repository) listMatchPlayers(ctx context.Context, matchID string) ([]model.MatchPlayer, error) {
+func (m *Repository) listMatchPlayersByMatchIDs(ctx context.Context, matchIDs []string) (map[string][]model.MatchPlayer, error) {
 	query := `
 		SELECT mp.match_id, mp.actor_id, mp.actor_type, mp.display_name, COALESCE(mp.bot_difficulty, ''), COALESCE(u.avatar_url, ''), mp.seat, mp.disconnected_at
 		FROM match_players mp
 		LEFT JOIN users u ON mp.actor_type = 'user' AND u.id::TEXT = mp.actor_id
-		WHERE mp.match_id = $1
-		ORDER BY mp.seat ASC
+		WHERE mp.match_id = ANY($1::UUID[])
+		ORDER BY mp.match_id, mp.seat ASC
 	`
 
-	rows, err := m.Conn.QueryContext(ctx, query, matchID)
+	rows, err := m.Conn.QueryContext(ctx, query, matchIDs)
 	if err != nil {
 		return nil, err
 	}
 	defer rows.Close()
 
-	players := make([]model.MatchPlayer, 0)
+	players := make(map[string][]model.MatchPlayer, len(matchIDs))
 	for rows.Next() {
 		var player model.MatchPlayer
 		if err := rows.Scan(
@@ -315,7 +330,7 @@ func (m *Repository) listMatchPlayers(ctx context.Context, matchID string) ([]mo
 		); err != nil {
 			return nil, err
 		}
-		players = append(players, player)
+		players[player.MatchID] = append(players[player.MatchID], player)
 	}
 
 	if err := rows.Err(); err != nil {

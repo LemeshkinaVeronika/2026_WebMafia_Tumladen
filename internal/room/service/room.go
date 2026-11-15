@@ -236,92 +236,69 @@ func (s *Service) GetRoomState(ctx context.Context, roomID string) (*dto.RoomRes
 }
 
 func (s *Service) UpdateRoomSettings(ctx context.Context, req dto.UpdateRoomSettingsServiceRequest) (*dto.RoomResponse, error) {
-	room, err := s.repo.GetByID(ctx, req.RoomID)
+	room, participants, err := s.repo.UpdateSettings(ctx, req.RoomID, func(room *model.Room, participants []model.RoomParticipant) error {
+		if room.OwnerActorID != req.ActorID {
+			return ErrForbidden
+		}
+		if room.Status != model.RoomStatusWaiting {
+			return ErrRoomSettingsLocked
+		}
+		if req.Name != nil {
+			room.Name = strings.TrimSpace(*req.Name)
+			if len(room.Name) < minRoomNameLength || len(room.Name) > maxRoomNameLength {
+				return ErrInvalidRoomName
+			}
+		}
+		if req.IsPrivate != nil {
+			room.IsPrivate = *req.IsPrivate
+		}
+		if req.GameType != nil {
+			gameType := strings.TrimSpace(*req.GameType)
+			if gameType == "" {
+				return ErrInvalidGameType
+			}
+			if gameType != room.GameType {
+				// A different game starts from its own defaults instead of inheriting
+				// settings that belong to the previous engine.
+				room.Settings = nil
+			}
+			room.GameType = gameType
+		}
+		if req.MaxPlayers != nil {
+			room.MaxPlayers = *req.MaxPlayers
+		}
+		if room.MaxPlayers < 2 {
+			return ErrInvalidMaxPlayers
+		}
+
+		settingsRaw, err := mergeRoomSettings(room.Settings, req.Settings)
+		if err != nil {
+			return err
+		}
+		settings, err := s.games.NormalizeRoomSettings(room.GameType, settingsRaw)
+		if err != nil {
+			return mapGameRoomError(err)
+		}
+		if err := s.games.ValidateRoomConfig(room.GameType, room.MaxPlayers, settings); err != nil {
+			return mapGameRoomError(err)
+		}
+		bots, err := s.games.BuildRoomBotParticipants(room.GameType, room.ID, settings, room.CreatedAt)
+		if err != nil {
+			return mapGameRoomError(err)
+		}
+		if len(participants)+len(bots) > room.MaxPlayers {
+			return ErrMaxPlayersLessThanParticipants
+		}
+		room.Settings = settings
+		return nil
+	})
 	if err != nil {
 		if errors.Is(err, roomPostgres.ErrNotFound) {
 			return nil, ErrRoomNotFound
 		}
 		return nil, err
 	}
-
-	if room.OwnerActorID != req.ActorID {
-		return nil, ErrForbidden
-	}
-
-	if room.Status != model.RoomStatusWaiting {
-		return nil, ErrRoomSettingsLocked
-	}
-
-	name := room.Name
-	if req.Name != "" {
-		name = strings.TrimSpace(req.Name)
-		if len(name) < minRoomNameLength || len(name) > maxRoomNameLength {
-			return nil, ErrInvalidRoomName
-		}
-	}
-
-	isPrivate := room.IsPrivate
-	if req.IsPrivate != nil {
-		isPrivate = *req.IsPrivate
-	}
-
-	gameType := room.GameType
-	if req.GameType != "" {
-		gameType = strings.TrimSpace(req.GameType)
-		if gameType == "" {
-			return nil, ErrInvalidGameType
-		}
-	}
-
-	maxPlayers := room.MaxPlayers
-	if req.MaxPlayers != 0 {
-		maxPlayers = req.MaxPlayers
-	}
-	if maxPlayers < 2 {
-		return nil, ErrInvalidMaxPlayers
-	}
-
-	settingsRaw := req.Settings
-	if len(settingsRaw) == 0 {
-		settingsRaw = json.RawMessage(room.Settings)
-	}
-
-	settings, err := s.games.NormalizeRoomSettings(gameType, settingsRaw)
-	if err != nil {
-		return nil, mapGameRoomError(err)
-	}
-
-	if err := s.games.ValidateRoomConfig(gameType, maxPlayers, settings); err != nil {
-		return nil, mapGameRoomError(err)
-	}
-
-	currentParticipants, err := s.repo.ListParticipants(ctx, req.RoomID)
-	if err != nil {
-		return nil, err
-	}
-	bots, err := s.games.BuildRoomBotParticipants(gameType, req.RoomID, settings, room.CreatedAt)
-	if err != nil {
-		return nil, mapGameRoomError(err)
-	}
-	if len(currentParticipants)+len(bots) > maxPlayers {
-		return nil, ErrMaxPlayersLessThanParticipants
-	}
-
-	updatedRoom, participants, err := s.repo.UpdateSettings(ctx, req.RoomID, name, isPrivate, gameType, maxPlayers, settings, len(bots))
-	if err != nil {
-		switch {
-		case errors.Is(err, roomPostgres.ErrNotFound):
-			return nil, ErrRoomNotFound
-		case errors.Is(err, roomPostgres.ErrMaxPlayersLessThanParticipants):
-			return nil, ErrMaxPlayersLessThanParticipants
-		case errors.Is(err, roomPostgres.ErrRoomSettingsLocked):
-			return nil, ErrRoomSettingsLocked
-		default:
-			return nil, err
-		}
-	}
-
-	resp := s.roomWithParticipantsToResponse(*updatedRoom, participants)
+	resp := s.roomWithParticipantsToResponse(*room, participants)
 	return &resp, nil
 }
 
