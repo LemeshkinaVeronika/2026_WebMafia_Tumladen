@@ -12,6 +12,7 @@ func (r *Repository) getRoomByIDForUpdate(ctx context.Context, tx *sql.Tx, roomI
 		SELECT id, name, is_private, invite_code, owner_actor_id, owner_actor_type, status, game_type, max_players, settings, last_empty_at, created_at, updated_at
 		FROM rooms
 		WHERE id = $1
+		  AND status != 'closed'
 		FOR UPDATE
 	`
 

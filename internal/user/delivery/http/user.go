@@ -2,10 +2,8 @@ package http
 
 import (
 	"encoding/json"
-	"fmt"
 	"mime/multipart"
 	"net/http"
-	"path/filepath"
 	"strings"
 
 	"github.com/go-chi/chi/v5"
@@ -13,8 +11,6 @@ import (
 	"github.com/webmafia/tumladan/internal/model"
 	"github.com/webmafia/tumladan/internal/user/dto"
 )
-
-const maxAvatarSize = 5 << 20
 
 type registerRequest struct {
 	Nickname        string `json:"nickname"`
@@ -59,23 +55,24 @@ type publicProfileResponse struct {
 func (h *Handler) Register(w http.ResponseWriter, r *http.Request) {
 	const op = "user.delivery.http.Register"
 	log := middleware.LoggerFromContext(r.Context())
+	r.Body = http.MaxBytesReader(w, r.Body, maxAvatarRequestSize)
+	defer r.Body.Close()
+	defer removeMultipartFiles(r)
 
-	req, file, header, err := h.parseRegisterRequest(r)
+	req, file, err := h.parseRegisterRequest(r)
 	if err != nil {
-		http.Error(w, "invalid request", http.StatusBadRequest)
+		writeAvatarRequestError(w, err)
 		return
 	}
 	if file != nil {
 		defer file.Close()
 	}
 
-	var avatarSize int64
-	var avatarType string
-	if header != nil {
-		avatarSize = header.Size
-		avatarType = header.Header.Get("Content-Type")
-		if err := h.validateAvatar(avatarType, header.Filename, avatarSize); err != nil {
-			http.Error(w, err.Error(), http.StatusBadRequest)
+	var avatar validatedAvatar
+	if file != nil {
+		avatar, err = h.validateAvatar(file)
+		if err != nil {
+			writeAvatarRequestError(w, err)
 			return
 		}
 	}
@@ -86,10 +83,10 @@ func (h *Handler) Register(w http.ResponseWriter, r *http.Request) {
 		Password:        req.Password,
 		PasswordConfirm: req.PasswordConfirm,
 		PreviousToken:   optionalBearerToken(r),
-		Avatar:          file,
-		AvatarFilename:  avatarFilename(header),
-		AvatarSize:      avatarSize,
-		AvatarType:      avatarType,
+		Avatar:          avatar.file,
+		AvatarFilename:  avatar.filename,
+		AvatarSize:      avatar.size,
+		AvatarType:      avatar.contentType,
 	})
 	if err != nil {
 		handleServiceError(w, err)
@@ -149,25 +146,32 @@ func (h *Handler) UploadAvatar(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	file, header, err := r.FormFile("avatar")
+	r.Body = http.MaxBytesReader(w, r.Body, maxAvatarRequestSize)
+	defer r.Body.Close()
+	defer removeMultipartFiles(r)
+	if err := r.ParseMultipartForm(maxAvatarFormMemory); err != nil {
+		writeAvatarRequestError(w, err)
+		return
+	}
+	file, _, err := r.FormFile("avatar")
 	if err != nil {
-		http.Error(w, "avatar is required", http.StatusBadRequest)
+		writeAvatarRequestError(w, err)
 		return
 	}
 	defer file.Close()
 
-	contentType := header.Header.Get("Content-Type")
-	if err := h.validateAvatar(contentType, header.Filename, header.Size); err != nil {
-		http.Error(w, err.Error(), http.StatusBadRequest)
+	avatar, err := h.validateAvatar(file)
+	if err != nil {
+		writeAvatarRequestError(w, err)
 		return
 	}
 
 	res, err := h.svc.UploadAvatar(r.Context(), dto.UploadAvatarRequest{
 		UserID:      actor.ID,
-		File:        file,
-		Filename:    avatarFilename(header),
-		Size:        header.Size,
-		ContentType: contentType,
+		File:        avatar.file,
+		Filename:    avatar.filename,
+		Size:        avatar.size,
+		ContentType: avatar.contentType,
 	})
 	if err != nil {
 		handleServiceError(w, err)
@@ -286,10 +290,10 @@ func (h *Handler) GetPublicProfile(w http.ResponseWriter, r *http.Request) {
 	}
 }
 
-func (h *Handler) parseRegisterRequest(r *http.Request) (registerRequest, multipart.File, *multipart.FileHeader, error) {
+func (h *Handler) parseRegisterRequest(r *http.Request) (registerRequest, multipart.File, error) {
 	if strings.HasPrefix(r.Header.Get("Content-Type"), "multipart/form-data") {
-		if err := r.ParseMultipartForm(maxAvatarSize); err != nil {
-			return registerRequest{}, nil, nil, err
+		if err := r.ParseMultipartForm(maxAvatarFormMemory); err != nil {
+			return registerRequest{}, nil, err
 		}
 
 		req := registerRequest{
@@ -299,44 +303,25 @@ func (h *Handler) parseRegisterRequest(r *http.Request) (registerRequest, multip
 			PasswordConfirm: r.FormValue("passwordConfirm"),
 		}
 
-		file, header, err := r.FormFile("avatar")
+		file, _, err := r.FormFile("avatar")
 		if err != nil {
 			if err == http.ErrMissingFile {
-				return req, nil, nil, nil
+				return req, nil, nil
 			}
-			return registerRequest{}, nil, nil, err
+			return registerRequest{}, nil, err
 		}
 
-		return req, file, header, nil
+		return req, file, nil
 	}
 
-	defer r.Body.Close()
 	var req registerRequest
 	decoder := json.NewDecoder(r.Body)
 	decoder.DisallowUnknownFields()
 	if err := decoder.Decode(&req); err != nil {
-		return registerRequest{}, nil, nil, err
+		return registerRequest{}, nil, err
 	}
 
-	return req, nil, nil, nil
-}
-
-func (h *Handler) validateAvatar(contentType, filename string, size int64) error {
-	if size == 0 {
-		return fmt.Errorf("empty file")
-	}
-	if size > maxAvatarSize {
-		return fmt.Errorf("file too large")
-	}
-	if h.isAllowedAvatarContentType(contentType) {
-		return nil
-	}
-
-	if h.isAllowedAvatarExtension(filename) {
-		return nil
-	}
-
-	return fmt.Errorf("unsupported content type")
+	return req, nil, nil
 }
 
 func (h *Handler) isAllowedAvatarContentType(contentType string) bool {
@@ -351,22 +336,6 @@ func (h *Handler) isAllowedAvatarContentType(contentType string) bool {
 		}
 	}
 	return false
-}
-
-func (h *Handler) isAllowedAvatarExtension(filename string) bool {
-	switch strings.ToLower(filepath.Ext(filename)) {
-	case ".png", ".jpg", ".jpeg", ".webp", ".gif", ".bmp", ".svg", ".avif", ".heic", ".heif", ".ico":
-		return true
-	default:
-		return false
-	}
-}
-
-func avatarFilename(header *multipart.FileHeader) string {
-	if header == nil {
-		return ""
-	}
-	return header.Filename
 }
 
 func optionalBearerToken(r *http.Request) string {

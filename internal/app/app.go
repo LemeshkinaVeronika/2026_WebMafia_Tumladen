@@ -126,19 +126,9 @@ func New(ctx context.Context) (*App, error) {
 	userSvc := userService.New(userRepo, avatarStorage, jwtProvider, guestSvc)
 	userHandler := userHTTP.NewHandler(userSvc, csrfManager, []string{
 		"image/jpeg",
-		"image/jpg",
 		"image/png",
 		"image/webp",
 		"image/gif",
-		"image/bmp",
-		"image/svg",
-		"image/svg+xml",
-		"image/avif",
-		"image/heic",
-		"image/heif",
-		"image/ico",
-		"image/x-icon",
-		"image/vnd.microsoft.icon",
 	})
 
 	roomRepo := roomPostgres.New(db)

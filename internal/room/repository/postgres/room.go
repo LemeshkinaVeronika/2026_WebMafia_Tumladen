@@ -3,7 +3,6 @@ package postgres
 import (
 	"context"
 	"encoding/json"
-	"errors"
 	"fmt"
 	"time"
 
@@ -69,6 +68,7 @@ func (r *Repository) ListPublic(ctx context.Context) ([]model.Room, error) {
 		FROM rooms r
 		LEFT JOIN room_participants rp ON rp.room_id = r.id
 		WHERE r.is_private = FALSE
+		  AND r.status != 'closed'
 		GROUP BY
 			r.id, r.name, r.is_private, r.invite_code, r.owner_actor_id, r.owner_actor_type,
 			r.status, r.game_type, r.max_players, r.settings, r.last_empty_at, r.created_at, r.updated_at
@@ -120,6 +120,7 @@ func (r *Repository) GetByInviteCode(ctx context.Context, inviteCode string) (*m
 		SELECT id, name, is_private, invite_code, owner_actor_id, owner_actor_type, status, game_type, max_players, settings, last_empty_at, created_at, updated_at
 		FROM rooms
 		WHERE invite_code = $1
+		  AND status != 'closed'
 		LIMIT 1
 	`
 
@@ -153,6 +154,7 @@ func (r *Repository) GetByID(ctx context.Context, roomID string) (*model.Room, e
 		SELECT id, name, is_private, invite_code, owner_actor_id, owner_actor_type, status, game_type, max_players, settings, last_empty_at, created_at, updated_at
 		FROM rooms
 		WHERE id = $1
+		  AND status != 'closed'
 		LIMIT 1
 	`
 
@@ -248,6 +250,7 @@ func (r *Repository) UpdateStatus(ctx context.Context, roomID string, status mod
 		SET status = $2,
 		    updated_at = NOW()
 		WHERE id = $1
+		  AND status != 'closed'
 	`
 
 	result, err := r.db.ExecContext(ctx, query, roomID, status)
@@ -589,33 +592,38 @@ func (r *Repository) MarkActiveMatchPlayerConnected(ctx context.Context, roomID,
 func (r *Repository) DeleteRoom(ctx context.Context, roomID string) error {
 	const op = "room.repository.postgres.DeleteRoom"
 
-	query := `
-		DELETE FROM rooms
+	tx, err := r.db.BeginTx(ctx, nil)
+	if err != nil {
+		return fmt.Errorf("[%s]: begin tx failed: %w", op, err)
+	}
+	defer func() { _ = tx.Rollback() }()
+
+	room, err := r.getRoomByIDForUpdate(ctx, tx, roomID)
+	if err != nil {
+		return fmt.Errorf("[%s]: get room for update failed: %w", op, err)
+	}
+	if room.Status == model.RoomStatusPlaying {
+		return ErrForbiddenDeleteActiveRoom
+	}
+
+	// Keep the room row so finished matches, their history and pending events
+	// retain their foreign keys after the room disappears from the lobby.
+	if _, err := tx.ExecContext(ctx, `
+		UPDATE rooms
+		SET status = 'closed', invite_code = NULL, last_empty_at = NULL, updated_at = NOW()
 		WHERE id = $1
-		  AND status != 'playing'
-	`
-
-	res, err := r.db.ExecContext(ctx, query, roomID)
-	if err != nil {
-		return fmt.Errorf("[%s]: exec failed: %w", op, err)
+	`, roomID); err != nil {
+		return fmt.Errorf("[%s]: close room failed: %w", op, err)
+	}
+	if _, err := tx.ExecContext(ctx, `
+		DELETE FROM room_participants
+		WHERE room_id = $1
+	`, roomID); err != nil {
+		return fmt.Errorf("[%s]: remove participants failed: %w", op, err)
 	}
 
-	rowsAffected, err := res.RowsAffected()
-	if err != nil {
-		return fmt.Errorf("[%s]: rows affected failed: %w", op, err)
-	}
-	if rowsAffected == 0 {
-		room, getErr := r.GetByID(ctx, roomID)
-		switch {
-		case getErr == nil && room.Status == model.RoomStatusPlaying:
-			return ErrForbiddenDeleteActiveRoom
-		case getErr == nil:
-			return ErrNotFound
-		case errors.Is(getErr, ErrNotFound):
-			return ErrNotFound
-		default:
-			return fmt.Errorf("[%s]: check room state failed: %w", op, getErr)
-		}
+	if err := tx.Commit(); err != nil {
+		return fmt.Errorf("[%s]: commit failed: %w", op, err)
 	}
 
 	return nil

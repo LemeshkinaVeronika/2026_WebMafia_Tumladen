@@ -48,6 +48,18 @@ func (r *Repository) ApplyMatchFinished(
 	}
 
 	if match.TerminationReason == model.MatchTerminationReasonNormalCompletion {
+		// Events written before rooms were archived can outlive their match.
+		// Preserve the projection and achievements, with an optional history link.
+		// The key-share lock keeps an existing match from disappearing before the
+		// achievement inserts commit.
+		var matchID sql.NullString
+		err := tx.QueryRowContext(ctx, `
+			SELECT id FROM matches WHERE id = $1 FOR KEY SHARE
+		`, match.MatchID).Scan(&matchID)
+		if err != nil && !errors.Is(err, sql.ErrNoRows) {
+			return false, fmt.Errorf("find achievement match: %w", err)
+		}
+
 		for _, player := range match.Players {
 			if player.ActorType != model.ActorTypeUser {
 				continue
@@ -89,7 +101,7 @@ func (r *Repository) ApplyMatchFinished(
 					INSERT INTO user_achievements (user_id, achievement_code, match_id, unlocked_at)
 					VALUES ($1, $2, $3, $4)
 					ON CONFLICT (user_id, achievement_code) DO NOTHING
-				`, player.ActorID, code, match.MatchID, match.TerminatedAt); err != nil {
+				`, player.ActorID, code, matchID, match.TerminatedAt); err != nil {
 					return false, fmt.Errorf("unlock achievement %s: %w", code, err)
 				}
 			}
