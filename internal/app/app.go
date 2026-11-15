@@ -195,13 +195,21 @@ func New(ctx context.Context) (*App, error) {
 	}, nil
 }
 
-func (a *App) Run() error {
+func (a *App) Run() (runErr error) {
 	defer a.stop()
 	defer a.db.Close()
 	defer a.redis.Close()
 	defer a.matchLocker.Close()
 	defer func() {
 		_ = a.logger.Sync()
+	}()
+	defer func() {
+		a.stop()
+		if a.ws != nil {
+			shutdownCtx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
+			defer cancel()
+			runErr = errors.Join(runErr, a.ws.Shutdown(shutdownCtx))
+		}
 	}()
 
 	a.logger.Infof("starting server env=%s addr=%s", a.cfg.AppEnv, a.cfg.HTTPAddress())
@@ -217,6 +225,7 @@ func (a *App) Run() error {
 	}()
 
 	go a.runRoomCleanup()
+	go a.ws.RunTurnTimerRecovery(a.ctx, a.cfg.MatchTimerRecoveryInterval)
 
 	select {
 	case <-a.ctx.Done():
@@ -233,12 +242,6 @@ func (a *App) Run() error {
 
 	if err := a.server.Shutdown(shutdownCtx); err != nil {
 		return err
-	}
-
-	if a.ws != nil {
-		if err := a.ws.Shutdown(shutdownCtx); err != nil {
-			return err
-		}
 	}
 
 	a.logger.Infof("server stopped")

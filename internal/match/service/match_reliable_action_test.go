@@ -423,6 +423,10 @@ func (r *reliableActionRepo) GetLastByRoomID(_ context.Context, roomID string) (
 	return r.match, r.players, nil
 }
 
+func (r *reliableActionRepo) ListActiveTurnTimers(context.Context, string, int) ([]model.Match, error) {
+	return nil, nil
+}
+
 func (r *reliableActionRepo) ListRecentActivities(_ context.Context, matchID string, maxStateVersion, limit int) ([]model.MatchActivity, error) {
 	r.listActivitiesVersion = maxStateVersion
 	result := make([]model.MatchActivity, 0, len(r.activities))

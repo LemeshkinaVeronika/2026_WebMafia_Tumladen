@@ -16,9 +16,19 @@ import (
 type turnTimerManager struct {
 	mu      sync.Mutex
 	timers  map[string]*turnTimerEntry
-	service *matchService.Service
+	service turnTimerService
 	logger  logger.Logger
+	ctx     context.Context
+	cancel  context.CancelFunc
+	stopped bool
+	workers sync.WaitGroup
 	onApply func(context.Context, string, *matchDTO.MatchResponse)
+}
+
+type turnTimerService interface {
+	ApplyTurnTimeout(context.Context, matchDTO.ApplyTurnTimeoutRequest) (*matchDTO.MatchResponse, error)
+	GetActiveByRoomID(context.Context, string) (*matchDTO.MatchResponse, error)
+	ListActiveTurnTimers(context.Context, string, int) ([]matchDTO.MatchResponse, error)
 }
 
 type turnTimerEntry struct {
@@ -27,6 +37,8 @@ type turnTimerEntry struct {
 	key            turnTimerKey
 	version        int
 	matchCreatedAt time.Time
+	fired          bool
+	running        bool
 }
 
 type turnTimerKey struct {
@@ -46,11 +58,14 @@ type turnTimerSnapshot struct {
 	} `json:"settings"`
 }
 
-func newTurnTimerManager(service *matchService.Service, logger logger.Logger) *turnTimerManager {
+func newTurnTimerManager(service turnTimerService, logger logger.Logger) *turnTimerManager {
+	ctx, cancel := context.WithCancel(context.Background())
 	return &turnTimerManager{
 		timers:  make(map[string]*turnTimerEntry),
 		service: service,
 		logger:  logger,
+		ctx:     ctx,
+		cancel:  cancel,
 	}
 }
 
@@ -66,7 +81,7 @@ func (m *turnTimerManager) Schedule(matchState *matchDTO.MatchResponse) {
 	}
 
 	snapshot, ok := timeoutSnapshot(matchState)
-	if !ok || snapshot.Settings.TurnTimeSeconds == 0 {
+	if !ok || snapshot.Settings.TurnTimeSeconds <= 0 {
 		m.stopMatch(matchState.RoomID, matchState.ID)
 		return
 	}
@@ -88,6 +103,10 @@ func (m *turnTimerManager) Schedule(matchState *matchDTO.MatchResponse) {
 	}
 
 	m.mu.Lock()
+	if m.stopped {
+		m.mu.Unlock()
+		return
+	}
 	if existing := m.timers[matchState.RoomID]; existing != nil {
 		if existing.key.MatchID != key.MatchID &&
 			!existing.matchCreatedAt.IsZero() &&
@@ -102,19 +121,40 @@ func (m *turnTimerManager) Schedule(matchState *matchDTO.MatchResponse) {
 		if existing.key == key {
 			deadline = existing.deadline
 		}
+		if existing.key == key && existing.version == snapshot.Version &&
+			(existing.running || !existing.fired) {
+			m.mu.Unlock()
+			return
+		}
 		existing.timer.Stop()
 	}
 	duration := time.Until(deadline)
 	if duration < 0 {
 		duration = 0
 	}
-	m.timers[matchState.RoomID] = &turnTimerEntry{
+	entry := &turnTimerEntry{
 		deadline:       deadline,
 		key:            key,
 		version:        snapshot.Version,
 		matchCreatedAt: matchCreatedAt,
 	}
-	m.timers[matchState.RoomID].timer = time.AfterFunc(duration, func() {
+	m.timers[matchState.RoomID] = entry
+	entry.timer = time.AfterFunc(duration, func() {
+		m.mu.Lock()
+		if m.stopped || m.timers[req.RoomID] != entry {
+			m.mu.Unlock()
+			return
+		}
+		entry.fired = true
+		entry.running = true
+		m.workers.Add(1)
+		m.mu.Unlock()
+		defer m.workers.Done()
+		defer func() {
+			m.mu.Lock()
+			entry.running = false
+			m.mu.Unlock()
+		}()
 		m.applyTimeout(req)
 	})
 	m.mu.Unlock()
@@ -154,6 +194,10 @@ func (m *turnTimerManager) StopAll() {
 	}
 
 	m.mu.Lock()
+	m.stopped = true
+	if m.cancel != nil {
+		m.cancel()
+	}
 	for roomID, entry := range m.timers {
 		entry.timer.Stop()
 		delete(m.timers, roomID)
@@ -161,32 +205,64 @@ func (m *turnTimerManager) StopAll() {
 	m.mu.Unlock()
 }
 
+func (m *turnTimerManager) Shutdown(ctx context.Context) error {
+	m.StopAll()
+	done := make(chan struct{})
+	go func() {
+		m.workers.Wait()
+		close(done)
+	}()
+	select {
+	case <-done:
+		return nil
+	case <-ctx.Done():
+		return ctx.Err()
+	}
+}
+
 func (m *turnTimerManager) applyTimeout(req matchDTO.ApplyTurnTimeoutRequest) {
-	ctx := context.Background()
+	parent := m.ctx
+	if parent == nil {
+		parent = context.Background()
+	}
+	ctx, cancel := context.WithTimeout(parent, 15*time.Second)
+	defer cancel()
 	matchState, err := m.service.ApplyTurnTimeout(ctx, req)
-	if err != nil {
+	if err != nil && matchState == nil {
 		if errors.Is(err, matchService.ErrMatchStateConflict) {
 			currentMatch, refreshErr := m.service.GetActiveByRoomID(ctx, req.RoomID)
 			if refreshErr == nil {
 				m.Schedule(currentMatch)
+			} else if errors.Is(refreshErr, matchService.ErrMatchNotFound) {
+				m.stopMatch(req.RoomID, req.ExpectedMatchID)
 			}
 			return
 		}
 		if errors.Is(err, matchService.ErrInvalidMatchAction) ||
 			errors.Is(err, matchService.ErrMatchNotFound) ||
 			errors.Is(err, matchService.ErrMatchNotActive) {
+			m.stopMatch(req.RoomID, req.ExpectedMatchID)
 			return
 		}
-		m.logger.With("roomID", req.RoomID, "error", err).Warnf("apply turn timeout failed")
+		if parent.Err() == nil {
+			m.logger.With("roomID", req.RoomID, "error", err).Warnf("apply turn timeout failed")
+		}
 		return
+	}
+	if err != nil {
+		m.logger.With("roomID", req.RoomID, "error", err).Warnf("automatic turn failed after timeout was committed")
 	}
 
 	m.mu.Lock()
 	callback := m.onApply
 	m.mu.Unlock()
 
-	if callback != nil {
-		callback(ctx, req.RoomID, matchState)
+	if callback != nil && matchState != nil && parent.Err() == nil {
+		// A successful commit can outlive its request deadline. Publishing uses
+		// its own bounded context while still respecting manager shutdown.
+		publishCtx, publishCancel := context.WithTimeout(parent, 5*time.Second)
+		defer publishCancel()
+		callback(publishCtx, req.RoomID, matchState)
 	}
 }
 

@@ -15,22 +15,23 @@ import (
 )
 
 type Config struct {
-	AppEnv                string
-	HTTPHost              string
-	HTTPPort              int
-	LogLevel              string
-	JWTSecret             string
-	JWTTTL                time.Duration
-	CSRFSecret            string
-	CSRFTTL               time.Duration
-	RoomCleanupInterval   time.Duration
-	RoomWaitingCleanupTTL time.Duration
-	RoomPlayingCleanupTTL time.Duration
-	WSTicketTTL           time.Duration
-	Postgres              postgres.Config
-	MinIO                 minio.Config
-	Redis                 redisclient.Config
-	CORS                  middleware.CORSConfig
+	AppEnv                     string
+	HTTPHost                   string
+	HTTPPort                   int
+	LogLevel                   string
+	JWTSecret                  string
+	JWTTTL                     time.Duration
+	CSRFSecret                 string
+	CSRFTTL                    time.Duration
+	RoomCleanupInterval        time.Duration
+	RoomWaitingCleanupTTL      time.Duration
+	RoomPlayingCleanupTTL      time.Duration
+	MatchTimerRecoveryInterval time.Duration
+	WSTicketTTL                time.Duration
+	Postgres                   postgres.Config
+	MinIO                      minio.Config
+	Redis                      redisclient.Config
+	CORS                       middleware.CORSConfig
 }
 
 func Load() (*Config, error) {
@@ -40,18 +41,19 @@ func Load() (*Config, error) {
 	}
 
 	cfg := &Config{
-		AppEnv:                getEnv("APP_ENV", "local"),
-		HTTPHost:              getEnv("HTTP_HOST", "0.0.0.0"),
-		HTTPPort:              getEnvInt("HTTP_PORT", 8080),
-		LogLevel:              getEnv("LOG_LEVEL", "info"),
-		JWTSecret:             jwtSecret,
-		JWTTTL:                getEnvDuration("JWT_TTL", 24*time.Hour),
-		CSRFSecret:            getEnv("CSRF_SECRET", jwtSecret),
-		CSRFTTL:               getEnvDuration("CSRF_TTL", 2*time.Hour),
-		RoomCleanupInterval:   getEnvDuration("ROOM_CLEANUP_INTERVAL", 30*time.Second),
-		RoomWaitingCleanupTTL: getEnvDuration("ROOM_WAITING_CLEANUP_TTL", 15*time.Minute),
-		RoomPlayingCleanupTTL: getEnvDuration("ROOM_PLAYING_CLEANUP_TTL", 3*time.Minute),
-		WSTicketTTL:           getEnvDuration("WS_TICKET_TTL", time.Minute),
+		AppEnv:                     getEnv("APP_ENV", "local"),
+		HTTPHost:                   getEnv("HTTP_HOST", "0.0.0.0"),
+		HTTPPort:                   getEnvInt("HTTP_PORT", 8080),
+		LogLevel:                   getEnv("LOG_LEVEL", "info"),
+		JWTSecret:                  jwtSecret,
+		JWTTTL:                     getEnvDuration("JWT_TTL", 24*time.Hour),
+		CSRFSecret:                 getEnv("CSRF_SECRET", jwtSecret),
+		CSRFTTL:                    getEnvDuration("CSRF_TTL", 2*time.Hour),
+		RoomCleanupInterval:        getEnvDuration("ROOM_CLEANUP_INTERVAL", 30*time.Second),
+		RoomWaitingCleanupTTL:      getEnvDuration("ROOM_WAITING_CLEANUP_TTL", 15*time.Minute),
+		RoomPlayingCleanupTTL:      getEnvDuration("ROOM_PLAYING_CLEANUP_TTL", 3*time.Minute),
+		MatchTimerRecoveryInterval: getEnvDuration("MATCH_TIMER_RECOVERY_INTERVAL", 5*time.Second),
+		WSTicketTTL:                getEnvDuration("WS_TICKET_TTL", time.Minute),
 		Postgres: postgres.Config{
 			Host:            getEnv("DB_HOST", "postgres"),
 			Port:            getEnvInt("DB_PORT", 5432),
@@ -93,6 +95,9 @@ func Load() (*Config, error) {
 		},
 	}
 
+	if cfg.MatchTimerRecoveryInterval <= 0 {
+		return nil, errors.New("MATCH_TIMER_RECOVERY_INTERVAL must be positive")
+	}
 	return cfg, nil
 }
 

@@ -13,6 +13,7 @@ type IRepository interface {
 	GetByID(ctx context.Context, matchID string) (*model.Match, []model.MatchPlayer, error)
 	GetActiveByRoomID(ctx context.Context, roomID string) (*model.Match, []model.MatchPlayer, error)
 	GetLastByRoomID(ctx context.Context, roomID string) (*model.Match, []model.MatchPlayer, error)
+	ListActiveTurnTimers(ctx context.Context, afterID string, limit int) ([]model.Match, error)
 	ListRecentActivities(ctx context.Context, matchID string, maxStateVersion, limit int) ([]model.MatchActivity, error)
 	GetActionReceipt(ctx context.Context, roomID, actorID, actionID string) (*model.MatchActionReceipt, error)
 	SaveActionReceipt(ctx context.Context, receipt *model.MatchActionReceipt) error

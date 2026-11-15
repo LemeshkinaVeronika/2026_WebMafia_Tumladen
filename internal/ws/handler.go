@@ -184,13 +184,17 @@ func (h *Handler) Run() error {
 	return h.node.Run()
 }
 
+func (h *Handler) RunTurnTimerRecovery(ctx context.Context, interval time.Duration) {
+	h.turnTimers.RunRecovery(ctx, interval)
+}
+
 func (h *Handler) Shutdown(ctx context.Context) error {
-	h.turnTimers.StopAll()
-	err := h.node.Shutdown(ctx)
+	timerErr := h.turnTimers.Shutdown(ctx)
+	nodeErr := h.node.Shutdown(ctx)
 	if h.redisShard != nil {
 		h.redisShard.Close()
 	}
-	return err
+	return errors.Join(timerErr, nodeErr)
 }
 
 func (h *Handler) RegisterRoutes(r chi.Router) {

@@ -240,7 +240,17 @@ func (s *Service) ApplyTurnTimeout(ctx context.Context, req dto.ApplyTurnTimeout
 		return attachMatchEvents(response, events), err
 	}
 
-	return s.applyAutomaticBotTurns(ctx, req.RoomID, match, players, events)
+	response, err := s.applyAutomaticBotTurns(ctx, req.RoomID, match, players, events)
+	if err != nil && response == nil {
+		// The timeout is already committed. Return that snapshot even if a
+		// subsequent bot step fails, so clients and timers can move forward.
+		response, _ = s.matchResponse(ctx, *match, players)
+		if response == nil {
+			response = ptrMatchResponse(matchToResponse(*match, players))
+		}
+		response = attachMatchEvents(response, events)
+	}
+	return response, err
 }
 
 func (s *Service) persistActionResult(
