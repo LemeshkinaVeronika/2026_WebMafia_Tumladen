@@ -1,12 +1,12 @@
 [
   {
     "tileId": "castle-town-no-shield",
-    "imageKey": "castle-town-no-shield (6).webp",
+    "imageKey": "castle-town-no-shield.webp",
     "count": 1,
     "edges": {
       "top": "city",
-      "right": "field",
-      "bottom": "road",
+      "right": "road",
+      "bottom": "field",
       "left": "city"
     },
     "zones": [
@@ -18,17 +18,17 @@
       {
         "zoneId": "road_1",
         "type": "road",
-        "segments": [ "center", "bottom_center"]
+        "segments": [ "center", "right_center"]
       },
       {
         "zoneId": "field_1",
         "type": "field",
-        "segments": ["right_center",  "right_top",  "bottom_right", "right_bottom"]
+        "segments": ["right_bottom", "bottom_right", "bottom_center", "bottom_left"]
       },
       {
         "zoneId": "field_2",
         "type": "field",
-        "segments": ["bottom_left"]
+        "segments": ["right_top"]
       }
     ]
   },
