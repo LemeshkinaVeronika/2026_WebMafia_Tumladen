@@ -1,0 +1,905 @@
+[
+  {
+    "tileId": "castle-with-right-road",
+    "imageKey": "castle-with-right-road.webp",
+    "count": 1,
+    "edges": {
+      "top": "city",
+      "right": "road",
+      "bottom": "field",
+      "left": "field"
+    },
+    "zones": [
+      {
+        "zoneId": "city_1",
+        "type": "city",
+        "segments": ["top_left", "top_center", "top_right"]
+      },
+      {
+        "zoneId": "road_1",
+        "type": "road",
+        "segments": ["center", "right_center"]
+      },
+      {
+        "zoneId": "field_1",
+        "type": "field",
+        "segments": ["left_top", "left_center", "left_bottom", "bottom_left", "bottom_center", "bottom_right", "right_bottom"],
+        "adjacentCityZoneIds": ["city_1"]
+      },
+      {
+        "zoneId": "field_2",
+        "type": "field",
+        "segments": ["right_top"],
+        "adjacentCityZoneIds": ["city_1"]
+      }
+    ]
+  },
+  {
+    "tileId": "city-bridge-wine-south-city",
+    "imageKey": "city-bridge-wine-south-city.webp",
+    "count": 1,
+    "edges": {
+      "top": "field",
+      "right": "city",
+      "bottom": "city",
+      "left": "city"
+    },
+    "zones": [
+      {
+        "zoneId": "city_1",
+        "type": "city",
+        "segments": ["left_bottom", "left_center", "left_top", "right_top", "right_center", "right_bottom"],
+        "tradeGood": "wine"
+      },
+      {
+        "zoneId": "city_2",
+        "type": "city",
+        "segments": ["bottom_right", "bottom_center", "bottom_left"]
+      },
+      {
+        "zoneId": "field_1",
+        "type": "field",
+        "segments": ["top_left", "top_center", "top_right"],
+        "adjacentCityZoneIds": ["city_1"]
+      },
+      {
+        "zoneId": "field_2",
+        "type": "field",
+        "segments": ["center"],
+        "adjacentCityZoneIds": ["city_1", "city_2"]
+      }
+    ]
+  },
+  {
+    "tileId": "city-bridge-wine-two-roads",
+    "imageKey": "city-bridge-wine-two-roads.webp",
+    "count": 1,
+    "edges": {
+      "top": "road",
+      "right": "city",
+      "bottom": "road",
+      "left": "city"
+    },
+    "zones": [
+      {
+        "zoneId": "city_1",
+        "type": "city",
+        "segments": ["left_bottom", "left_center", "left_top", "right_top", "right_center", "right_bottom", "center"],
+        "tradeGood": "wine"
+      },
+      {
+        "zoneId": "road_1",
+        "type": "road",
+        "segments": ["top_center"]
+      },
+      {
+        "zoneId": "road_2",
+        "type": "road",
+        "segments": ["bottom_center"]
+      },
+      {
+        "zoneId": "field_1",
+        "type": "field",
+        "segments": ["top_left"],
+        "adjacentCityZoneIds": ["city_1"]
+      },
+      {
+        "zoneId": "field_2",
+        "type": "field",
+        "segments": ["top_right"],
+        "adjacentCityZoneIds": ["city_1"]
+      },
+      {
+        "zoneId": "field_3",
+        "type": "field",
+        "segments": ["bottom_left"],
+        "adjacentCityZoneIds": ["city_1"]
+      },
+      {
+        "zoneId": "field_4",
+        "type": "field",
+        "segments": ["bottom_right"],
+        "adjacentCityZoneIds": ["city_1"]
+      }
+    ]
+  },
+  {
+    "tileId": "city-curve-with-grain",
+    "imageKey": "city-curve-with-grain.webp",
+    "count": 1,
+    "edges": {
+      "top": "city",
+      "right": "field",
+      "bottom": "field",
+      "left": "city"
+    },
+    "zones": [
+      {
+        "zoneId": "city_1",
+        "type": "city",
+        "segments": ["top_left", "top_center", "top_right", "left_bottom", "left_center", "left_top", "center"],
+        "tradeGood": "grain"
+      },
+      {
+        "zoneId": "field_1",
+        "type": "field",
+        "segments": ["right_top", "right_center", "right_bottom", "bottom_right", "bottom_center", "bottom_left"],
+        "adjacentCityZoneIds": ["city_1"]
+      }
+    ]
+  },
+  {
+    "tileId": "city-curve-with-grain-and-bottom-road",
+    "imageKey": "city-curve-with-grain-and-bottom-road.webp",
+    "count": 1,
+    "edges": {
+      "top": "city",
+      "right": "field",
+      "bottom": "road",
+      "left": "city"
+    },
+    "zones": [
+      {
+        "zoneId": "city_1",
+        "type": "city",
+        "segments": ["top_left", "top_center", "top_right", "left_bottom", "left_center", "left_top", "center"],
+        "tradeGood": "grain"
+      },
+      {
+        "zoneId": "road_1",
+        "type": "road",
+        "segments": ["bottom_center"]
+      },
+      {
+        "zoneId": "field_1",
+        "type": "field",
+        "segments": ["right_top", "right_center", "right_bottom", "bottom_right"],
+        "adjacentCityZoneIds": ["city_1"]
+      },
+      {
+        "zoneId": "field_2",
+        "type": "field",
+        "segments": ["bottom_left"],
+        "adjacentCityZoneIds": ["city_1"]
+      }
+    ]
+  },
+  {
+    "tileId": "city-curve-with-grain-bottom-city-and-right-road",
+    "imageKey": "city-curve-with-grain-bottom-city-and-right-road.webp",
+    "count": 1,
+    "edges": {
+      "top": "city",
+      "right": "road",
+      "bottom": "city",
+      "left": "city"
+    },
+    "zones": [
+      {
+        "zoneId": "city_1",
+        "type": "city",
+        "segments": ["top_left", "top_center", "top_right", "left_bottom", "left_center", "left_top", "center"],
+        "tradeGood": "grain"
+      },
+      {
+        "zoneId": "city_2",
+        "type": "city",
+        "segments": ["bottom_right", "bottom_center", "bottom_left"]
+      },
+      {
+        "zoneId": "road_1",
+        "type": "road",
+        "segments": ["right_center"]
+      },
+      {
+        "zoneId": "field_1",
+        "type": "field",
+        "segments": ["right_top"],
+        "adjacentCityZoneIds": ["city_1"]
+      },
+      {
+        "zoneId": "field_2",
+        "type": "field",
+        "segments": ["right_bottom"],
+        "adjacentCityZoneIds": ["city_1", "city_2"]
+      }
+    ]
+  },
+  {
+    "tileId": "city-gate-with-grain",
+    "imageKey": "city-gate-with-grain.webp",
+    "count": 1,
+    "edges": {
+      "top": "city",
+      "right": "city",
+      "bottom": "field",
+      "left": "city"
+    },
+    "zones": [
+      {
+        "zoneId": "city_1",
+        "type": "city",
+        "segments": ["top_left", "top_center", "top_right", "right_top", "right_center", "right_bottom", "left_bottom", "left_center", "left_top", "center"],
+        "tradeGood": "grain"
+      },
+      {
+        "zoneId": "field_1",
+        "type": "field",
+        "segments": ["bottom_right", "bottom_center", "bottom_left"],
+        "adjacentCityZoneIds": ["city_1"]
+      }
+    ]
+  },
+  {
+    "tileId": "city-gate-with-wine-and-bottom-road",
+    "imageKey": "city-gate-with-wine-and-bottom-road.webp",
+    "count": 1,
+    "edges": {
+      "top": "city",
+      "right": "city",
+      "bottom": "road",
+      "left": "city"
+    },
+    "zones": [
+      {
+        "zoneId": "city_1",
+        "type": "city",
+        "segments": ["top_left", "top_center", "top_right", "right_top", "right_center", "right_bottom", "left_bottom", "left_center", "left_top", "center"],
+        "tradeGood": "wine"
+      },
+      {
+        "zoneId": "road_1",
+        "type": "road",
+        "segments": ["bottom_center"]
+      },
+      {
+        "zoneId": "field_1",
+        "type": "field",
+        "segments": ["bottom_left"],
+        "adjacentCityZoneIds": ["city_1"]
+      },
+      {
+        "zoneId": "field_2",
+        "type": "field",
+        "segments": ["bottom_right"],
+        "adjacentCityZoneIds": ["city_1"]
+      }
+    ]
+  },
+  {
+    "tileId": "city-north-west-cloth-east-road",
+    "imageKey": "city-north-west-cloth-east-road.webp",
+    "count": 1,
+    "edges": {
+      "top": "city",
+      "right": "road",
+      "bottom": "field",
+      "left": "city"
+    },
+    "zones": [
+      {
+        "zoneId": "city_1",
+        "type": "city",
+        "segments": ["top_left", "top_center", "top_right", "left_bottom", "left_center", "left_top"],
+        "tradeGood": "cloth"
+      },
+      {
+        "zoneId": "road_1",
+        "type": "road",
+        "segments": ["center", "right_center"]
+      },
+      {
+        "zoneId": "field_1",
+        "type": "field",
+        "segments": ["right_top"],
+        "adjacentCityZoneIds": ["city_1"]
+      },
+      {
+        "zoneId": "field_2",
+        "type": "field",
+        "segments": ["right_bottom", "bottom_right", "bottom_center", "bottom_left"],
+        "adjacentCityZoneIds": ["city_1"]
+      }
+    ]
+  },
+  {
+    "tileId": "city-north-west-wine",
+    "imageKey": "city-north-west-wine.webp",
+    "count": 1,
+    "edges": {
+      "top": "city",
+      "right": "field",
+      "bottom": "field",
+      "left": "city"
+    },
+    "zones": [
+      {
+        "zoneId": "city_1",
+        "type": "city",
+        "segments": ["top_left", "top_center", "top_right", "left_bottom", "left_center", "left_top", "center"],
+        "tradeGood": "wine"
+      },
+      {
+        "zoneId": "field_1",
+        "type": "field",
+        "segments": ["right_top", "right_center", "right_bottom", "bottom_right", "bottom_center", "bottom_left"],
+        "adjacentCityZoneIds": ["city_1"]
+      }
+    ]
+  },
+  {
+    "tileId": "city-north-west-wine-two-roads",
+    "imageKey": "city-north-west-wine-two-roads.webp",
+    "count": 1,
+    "edges": {
+      "top": "city",
+      "right": "road",
+      "bottom": "road",
+      "left": "city"
+    },
+    "zones": [
+      {
+        "zoneId": "city_1",
+        "type": "city",
+        "segments": ["top_left", "top_center", "top_right", "left_bottom", "left_center", "left_top", "center"],
+        "tradeGood": "wine"
+      },
+      {
+        "zoneId": "road_1",
+        "type": "road",
+        "segments": ["right_center"]
+      },
+      {
+        "zoneId": "road_2",
+        "type": "road",
+        "segments": ["bottom_center"]
+      },
+      {
+        "zoneId": "field_1",
+        "type": "field",
+        "segments": ["right_top"],
+        "adjacentCityZoneIds": ["city_1"]
+      },
+      {
+        "zoneId": "field_2",
+        "type": "field",
+        "segments": ["right_bottom", "bottom_right"],
+        "adjacentCityZoneIds": ["city_1"]
+      },
+      {
+        "zoneId": "field_3",
+        "type": "field",
+        "segments": ["bottom_left"],
+        "adjacentCityZoneIds": ["city_1"]
+      }
+    ]
+  },
+  {
+    "tileId": "city-south-west-cloth-two-roads",
+    "imageKey": "city-south-west-cloth-two-roads.webp",
+    "count": 1,
+    "edges": {
+      "top": "road",
+      "right": "road",
+      "bottom": "city",
+      "left": "city"
+    },
+    "zones": [
+      {
+        "zoneId": "city_1",
+        "type": "city",
+        "segments": ["left_bottom", "left_center", "left_top", "bottom_right", "bottom_center", "bottom_left", "center"],
+        "tradeGood": "cloth"
+      },
+      {
+        "zoneId": "road_1",
+        "type": "road",
+        "segments": ["top_center"]
+      },
+      {
+        "zoneId": "road_2",
+        "type": "road",
+        "segments": ["right_center"]
+      },
+      {
+        "zoneId": "field_1",
+        "type": "field",
+        "segments": ["top_left"],
+        "adjacentCityZoneIds": ["city_1"]
+      },
+      {
+        "zoneId": "field_2",
+        "type": "field",
+        "segments": ["top_right"],
+        "adjacentCityZoneIds": ["city_1"]
+      },
+      {
+        "zoneId": "field_3",
+        "type": "field",
+        "segments": ["right_top"],
+        "adjacentCityZoneIds": ["city_1"]
+      },
+      {
+        "zoneId": "field_4",
+        "type": "field",
+        "segments": ["right_bottom"],
+        "adjacentCityZoneIds": ["city_1"]
+      }
+    ]
+  },
+  {
+    "tileId": "city-south-west-grain-east-road",
+    "imageKey": "city-south-west-grain-east-road.webp",
+    "count": 1,
+    "edges": {
+      "top": "field",
+      "right": "road",
+      "bottom": "city",
+      "left": "city"
+    },
+    "zones": [
+      {
+        "zoneId": "city_1",
+        "type": "city",
+        "segments": ["left_bottom", "left_center", "left_top", "bottom_right", "bottom_center", "bottom_left", "center"],
+        "tradeGood": "grain"
+      },
+      {
+        "zoneId": "road_1",
+        "type": "road",
+        "segments": ["right_center"]
+      },
+      {
+        "zoneId": "field_1",
+        "type": "field",
+        "segments": ["top_left", "top_center", "top_right"],
+        "adjacentCityZoneIds": ["city_1"]
+      },
+      {
+        "zoneId": "field_2",
+        "type": "field",
+        "segments": ["right_top"],
+        "adjacentCityZoneIds": ["city_1"]
+      },
+      {
+        "zoneId": "field_3",
+        "type": "field",
+        "segments": ["right_bottom"],
+        "adjacentCityZoneIds": ["city_1"]
+      }
+    ]
+  },
+  {
+    "tileId": "city-south-west-wine-north-road",
+    "imageKey": "city-south-west-wine-north-road.webp",
+    "count": 1,
+    "edges": {
+      "top": "road",
+      "right": "field",
+      "bottom": "city",
+      "left": "city"
+    },
+    "zones": [
+      {
+        "zoneId": "city_1",
+        "type": "city",
+        "segments": ["left_bottom", "left_center", "left_top", "bottom_right", "bottom_center", "bottom_left", "center"],
+        "tradeGood": "wine"
+      },
+      {
+        "zoneId": "road_1",
+        "type": "road",
+        "segments": ["top_center"]
+      },
+      {
+        "zoneId": "field_1",
+        "type": "field",
+        "segments": ["top_left"],
+        "adjacentCityZoneIds": ["city_1"]
+      },
+      {
+        "zoneId": "field_2",
+        "type": "field",
+        "segments": ["top_right"],
+        "adjacentCityZoneIds": ["city_1"]
+      },
+      {
+        "zoneId": "field_3",
+        "type": "field",
+        "segments": ["right_top", "right_center", "right_bottom"],
+        "adjacentCityZoneIds": ["city_1"]
+      }
+    ]
+  },
+  {
+    "tileId": "city-straight-with-cloth-and-bottom-city",
+    "imageKey": "city-straight-with-cloth-and-bottom-city.webp",
+    "count": 1,
+    "edges": {
+      "top": "field",
+      "right": "city",
+      "bottom": "city",
+      "left": "city"
+    },
+    "zones": [
+      {
+        "zoneId": "city_1",
+        "type": "city",
+        "segments": ["left_bottom", "left_center", "left_top", "right_top", "right_center", "right_bottom"],
+        "tradeGood": "cloth"
+      },
+      {
+        "zoneId": "city_2",
+        "type": "city",
+        "segments": ["bottom_right", "bottom_center", "bottom_left"]
+      },
+      {
+        "zoneId": "field_1",
+        "type": "field",
+        "segments": ["top_left", "top_center", "top_right"],
+        "adjacentCityZoneIds": ["city_1"]
+      },
+      {
+        "zoneId": "field_2",
+        "type": "field",
+        "segments": ["center"],
+        "adjacentCityZoneIds": ["city_1", "city_2"]
+      }
+    ]
+  },
+  {
+    "tileId": "city-straight-with-grain-and-bottom-road",
+    "imageKey": "city-straight-with-grain-and-bottom-road.webp",
+    "count": 1,
+    "edges": {
+      "top": "field",
+      "right": "city",
+      "bottom": "road",
+      "left": "city"
+    },
+    "zones": [
+      {
+        "zoneId": "city_1",
+        "type": "city",
+        "segments": ["left_bottom", "left_center", "left_top", "right_top", "right_center", "right_bottom", "center"],
+        "tradeGood": "grain"
+      },
+      {
+        "zoneId": "road_1",
+        "type": "road",
+        "segments": ["bottom_center"]
+      },
+      {
+        "zoneId": "field_1",
+        "type": "field",
+        "segments": ["top_left", "top_center", "top_right"],
+        "adjacentCityZoneIds": ["city_1"]
+      },
+      {
+        "zoneId": "field_2",
+        "type": "field",
+        "segments": ["bottom_left"],
+        "adjacentCityZoneIds": ["city_1"]
+      },
+      {
+        "zoneId": "field_3",
+        "type": "field",
+        "segments": ["bottom_right"],
+        "adjacentCityZoneIds": ["city_1"]
+      }
+    ]
+  },
+  {
+    "tileId": "city-straight-with-wine",
+    "imageKey": "city-straight-with-wine.webp",
+    "count": 1,
+    "edges": {
+      "top": "field",
+      "right": "city",
+      "bottom": "field",
+      "left": "city"
+    },
+    "zones": [
+      {
+        "zoneId": "city_1",
+        "type": "city",
+        "segments": ["left_bottom", "left_center", "left_top", "right_top", "right_center", "right_bottom", "center"],
+        "tradeGood": "wine"
+      },
+      {
+        "zoneId": "field_1",
+        "type": "field",
+        "segments": ["top_left", "top_center", "top_right"],
+        "adjacentCityZoneIds": ["city_1"]
+      },
+      {
+        "zoneId": "field_2",
+        "type": "field",
+        "segments": ["bottom_right", "bottom_center", "bottom_left"],
+        "adjacentCityZoneIds": ["city_1"]
+      }
+    ]
+  },
+  {
+    "tileId": "city-straight-with-wine-and-bottom-road",
+    "imageKey": "city-straight-with-wine-and-bottom-road.webp",
+    "count": 1,
+    "edges": {
+      "top": "field",
+      "right": "city",
+      "bottom": "road",
+      "left": "city"
+    },
+    "zones": [
+      {
+        "zoneId": "city_1",
+        "type": "city",
+        "segments": ["left_bottom", "left_center", "left_top", "right_top", "right_center", "right_bottom", "center"],
+        "tradeGood": "wine"
+      },
+      {
+        "zoneId": "road_1",
+        "type": "road",
+        "segments": ["bottom_center"]
+      },
+      {
+        "zoneId": "field_1",
+        "type": "field",
+        "segments": ["top_left", "top_center", "top_right"],
+        "adjacentCityZoneIds": ["city_1"]
+      },
+      {
+        "zoneId": "field_2",
+        "type": "field",
+        "segments": ["bottom_left"],
+        "adjacentCityZoneIds": ["city_1"]
+      },
+      {
+        "zoneId": "field_3",
+        "type": "field",
+        "segments": ["bottom_right"],
+        "adjacentCityZoneIds": ["city_1"]
+      }
+    ]
+  },
+  {
+    "tileId": "city-with-bridge-and-cottage",
+    "imageKey": "city-with-bridge-and-cottage.webp",
+    "count": 1,
+    "edges": {
+      "top": "city",
+      "right": "field",
+      "bottom": "road",
+      "left": "road"
+    },
+    "zones": [
+      {
+        "zoneId": "city_1",
+        "type": "city",
+        "segments": ["top_left", "top_center", "top_right"]
+      },
+      {
+        "zoneId": "road_1",
+        "type": "road",
+        "segments": ["bottom_center"]
+      },
+      {
+        "zoneId": "road_2",
+        "type": "road",
+        "segments": ["left_center", "center"]
+      },
+      {
+        "zoneId": "field_1",
+        "type": "field",
+        "segments": ["left_top"],
+        "adjacentCityZoneIds": ["city_1"]
+      },
+      {
+        "zoneId": "field_2",
+        "type": "field",
+        "segments": ["left_bottom", "bottom_left"],
+        "adjacentCityZoneIds": []
+      },
+      {
+        "zoneId": "field_3",
+        "type": "field",
+        "segments": ["right_top", "right_center", "right_bottom", "bottom_right"],
+        "adjacentCityZoneIds": ["city_1"]
+      }
+    ]
+  },
+  {
+    "tileId": "monastery-with-three-roads",
+    "imageKey": "monastery-with-three-roads.webp",
+    "count": 1,
+    "edges": {
+      "top": "road",
+      "right": "road",
+      "bottom": "road",
+      "left": "field"
+    },
+    "zones": [
+      {
+        "zoneId": "monastery_1",
+        "type": "monastery",
+        "segments": ["center"]
+      },
+      {
+        "zoneId": "road_1",
+        "type": "road",
+        "segments": ["top_center"]
+      },
+      {
+        "zoneId": "road_2",
+        "type": "road",
+        "segments": ["right_center"]
+      },
+      {
+        "zoneId": "road_3",
+        "type": "road",
+        "segments": ["bottom_center"]
+      },
+      {
+        "zoneId": "field_1",
+        "type": "field",
+        "adjacentCityZoneIds": [],
+        "segments": ["top_left", "left_bottom", "left_center", "left_top", "bottom_left"]
+      },
+      {
+        "zoneId": "field_2",
+        "type": "field",
+        "adjacentCityZoneIds": [],
+        "segments": ["top_right", "right_top"]
+      },
+      {
+        "zoneId": "field_3",
+        "type": "field",
+        "adjacentCityZoneIds": [],
+        "segments": ["right_bottom", "bottom_right"]
+      }
+    ]
+  },
+  {
+    "tileId": "road-cross-with-bridge",
+    "imageKey": "road-cross-with-bridge.webp",
+    "count": 1,
+    "edges": {
+      "top": "road",
+      "right": "road",
+      "bottom": "road",
+      "left": "road"
+    },
+    "zones": [
+      {
+        "zoneId": "road_1",
+        "type": "road",
+        "segments": ["top_center", "bottom_center"]
+      },
+      {
+        "zoneId": "road_2",
+        "type": "road",
+        "segments": ["left_center", "right_center", "center"]
+      },
+      {
+        "zoneId": "field_1",
+        "type": "field",
+        "adjacentCityZoneIds": [],
+        "segments": ["top_left", "left_top"]
+      },
+      {
+        "zoneId": "field_2",
+        "type": "field",
+        "adjacentCityZoneIds": [],
+        "segments": ["top_right", "right_top"]
+      },
+      {
+        "zoneId": "field_3",
+        "type": "field",
+        "adjacentCityZoneIds": [],
+        "segments": ["right_bottom", "bottom_right"]
+      },
+      {
+        "zoneId": "field_4",
+        "type": "field",
+        "adjacentCityZoneIds": [],
+        "segments": ["bottom_left", "left_bottom"]
+      }
+    ]
+  },
+  {
+    "tileId": "three-cities-cloth",
+    "imageKey": "three-cities-cloth.webp",
+    "count": 1,
+    "edges": {
+      "top": "city",
+      "right": "city",
+      "bottom": "city",
+      "left": "city"
+    },
+    "zones": [
+      {
+        "zoneId": "city_1",
+        "type": "city",
+        "segments": ["top_left", "top_center", "top_right", "left_bottom", "left_center", "left_top"],
+        "tradeGood": "cloth"
+      },
+      {
+        "zoneId": "city_2",
+        "type": "city",
+        "segments": ["right_top", "right_center", "right_bottom"]
+      },
+      {
+        "zoneId": "city_3",
+        "type": "city",
+        "segments": ["bottom_right", "bottom_center", "bottom_left"]
+      },
+      {
+        "zoneId": "field_1",
+        "type": "field",
+        "segments": ["center"],
+        "adjacentCityZoneIds": ["city_1", "city_2", "city_3"]
+      }
+    ]
+  },
+  {
+    "tileId": "two-cities-cloth-east-road",
+    "imageKey": "two-cities-cloth-east-road.webp",
+    "count": 1,
+    "edges": {
+      "top": "city",
+      "right": "road",
+      "bottom": "city",
+      "left": "city"
+    },
+    "zones": [
+      {
+        "zoneId": "city_1",
+        "type": "city",
+        "segments": ["top_left", "top_center", "top_right", "left_bottom", "left_center", "left_top"],
+        "tradeGood": "cloth"
+      },
+      {
+        "zoneId": "city_2",
+        "type": "city",
+        "segments": ["bottom_right", "bottom_center", "bottom_left"]
+      },
+      {
+        "zoneId": "road_1",
+        "type": "road",
+        "segments": ["center", "right_center"]
+      },
+      {
+        "zoneId": "field_1",
+        "type": "field",
+        "segments": ["right_top"],
+        "adjacentCityZoneIds": ["city_1"]
+      },
+      {
+        "zoneId": "field_2",
+        "type": "field",
+        "segments": ["right_bottom"],
+        "adjacentCityZoneIds": ["city_1", "city_2"]
+      }
+    ]
+  }
+]

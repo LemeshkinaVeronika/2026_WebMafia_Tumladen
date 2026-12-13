@@ -12,13 +12,14 @@ import (
 )
 
 const (
-	minPlayersLimit            = 2
-	baseMaxPlayersLimit        = 5
-	innsCathedralsPlayersLimit = 6
-	defaultTurnTime            = 120
-	minTurnTimeSeconds         = 30
-	maxTurnTimeSeconds         = 300
-	ExpansionInnsAndCathedrals = "inns_and_cathedrals"
+	minPlayersLimit             = 2
+	baseMaxPlayersLimit         = 5
+	innsCathedralsPlayersLimit  = 6
+	defaultTurnTime             = 120
+	minTurnTimeSeconds          = 30
+	maxTurnTimeSeconds          = 300
+	ExpansionInnsAndCathedrals  = "inns_and_cathedrals"
+	ExpansionTradersAndBuilders = "traders_and_builders"
 )
 
 func defaultRoomSettings() carcassonneDTO.RoomSettings {
@@ -113,7 +114,7 @@ func normalizeExpansions(settings *carcassonneDTO.RoomSettings) error {
 		switch expansion {
 		case "":
 			continue
-		case ExpansionInnsAndCathedrals:
+		case ExpansionInnsAndCathedrals, ExpansionTradersAndBuilders:
 			if _, ok := seen[expansion]; ok {
 				continue
 			}

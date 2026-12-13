@@ -23,11 +23,13 @@
       {
         "zoneId": "field_1",
         "type": "field",
+        "adjacentCityZoneIds": ["city_1"],
         "segments": ["right_bottom", "bottom_right", "bottom_center", "bottom_left"]
       },
       {
         "zoneId": "field_2",
         "type": "field",
+        "adjacentCityZoneIds": ["city_1"],
         "segments": ["right_top"]
       }
     ]
@@ -66,21 +68,25 @@
       {
         "zoneId": "field_1",
         "type": "field",
+        "adjacentCityZoneIds": ["city_1"],
         "segments": ["top_left"]
       },
       {
         "zoneId": "field_2",
         "type": "field",
+        "adjacentCityZoneIds": ["city_2"],
         "segments": ["top_right"]
       },
       {
         "zoneId": "field_3",
         "type": "field",
+        "adjacentCityZoneIds": ["city_2"],
         "segments": ["bottom_right"]
       },
       {
         "zoneId": "field_4",
         "type": "field",
+        "adjacentCityZoneIds": ["city_1"],
         "segments": ["bottom_left"]
       }
     ]
@@ -119,6 +125,7 @@
       {
         "zoneId": "field_1",
         "type": "field",
+        "adjacentCityZoneIds": ["city_1", "city_2", "city_3", "city_4"],
         "segments": ["center"]
       }
     ]
@@ -148,6 +155,7 @@
       {
         "zoneId": "field_1",
         "type": "field",
+        "adjacentCityZoneIds": ["city_1", "city_2"],
         "segments": ["center", "right_center",  "right_top", "right_bottom"]
       }
     ]
@@ -181,6 +189,7 @@
       {
         "zoneId": "field_1",
         "type": "field",
+        "adjacentCityZoneIds": ["city_1", "city_2", "city_3"],
         "segments": ["center", "top_center", "top_left",  "top_right"]
       }
     ]
@@ -204,11 +213,13 @@
       {
         "zoneId": "field_1",
         "type": "field",
+        "adjacentCityZoneIds": ["city_1"],
         "segments": ["top_center", "top_left",  "top_right"]
       },
       {
         "zoneId": "field_2",
         "type": "field",
+        "adjacentCityZoneIds": ["city_1"],
         "segments": ["bottom_right", "bottom_left",  "bottom_center", "right_bottom", "right_center",  "right_top"]
       }
     ]
@@ -237,11 +248,13 @@
       {
         "zoneId": "field_1",
         "type": "field",
+        "adjacentCityZoneIds": ["city_1"],
         "segments": ["top_center", "top_left",  "top_right", "left_top"]
       },
       {
         "zoneId": "field_2",
         "type": "field",
+        "adjacentCityZoneIds": ["city_1"],
         "segments": ["bottom_right", "bottom_left",  "bottom_center", "left_bottom"]
       }
     ]
@@ -276,21 +289,25 @@
       {
         "zoneId": "field_1",
         "type": "field",
+        "adjacentCityZoneIds": ["city_1"],
         "segments": ["top_left"]
       },
       {
         "zoneId": "field_2",
         "type": "field",
+        "adjacentCityZoneIds": ["city_1"],
         "segments": ["bottom_left"]
       },
       {
         "zoneId": "field_3",
         "type": "field",
+        "adjacentCityZoneIds": ["city_1"],
         "segments": ["bottom_right"]
       },
       {
         "zoneId": "field_4",
         "type": "field",
+        "adjacentCityZoneIds": ["city_1"],
         "segments": ["top_right"]
       }
     ]
@@ -338,11 +355,13 @@
       {
         "zoneId": "field_1",
         "type": "field",
+        "adjacentCityZoneIds": [],
         "segments": [ "left_center","left_bottom", "left_top", "top_left", "bottom_left"]
       },
       {
         "zoneId": "field_2",
         "type": "field",
+        "adjacentCityZoneIds": [],
         "segments": ["right_center",  "right_top", "right_bottom", "top_right", "bottom_right"]
       }
     ]
@@ -378,16 +397,19 @@
       {
         "zoneId": "field_1",
         "type": "field",
+        "adjacentCityZoneIds": [],
         "segments": ["right_center",  "right_top", "right_bottom", "top_right", "bottom_right"]
       },
       {
         "zoneId": "field_2",
         "type": "field",
+        "adjacentCityZoneIds": [],
         "segments": ["left_top", "top_left"]
       },
       {
         "zoneId": "field_3",
         "type": "field",
+        "adjacentCityZoneIds": [],
         "segments": ["left_bottom", "bottom_left"]
       }
     ]
@@ -416,16 +438,19 @@
       {
         "zoneId": "field_1",
         "type": "field",
+        "adjacentCityZoneIds": [],
         "segments": ["center", "top_right", "right_top", "bottom_left", "left_bottom"]
       },
       {
         "zoneId": "field_2",
         "type": "field",
+        "adjacentCityZoneIds": [],
         "segments": ["bottom_right", "right_bottom"]
       },
       {
         "zoneId": "field_3",
         "type": "field",
+        "adjacentCityZoneIds": [],
         "segments": ["top_left", "left_top"]
       }
     ]
@@ -459,6 +484,7 @@
       {
         "zoneId": "field_1",
         "type": "field",
+        "adjacentCityZoneIds": [],
         "segments": [
           "top_left",
           "bottom_left",
@@ -470,6 +496,7 @@
       {
         "zoneId": "field_2",
         "type": "field",
+        "adjacentCityZoneIds": [],
         "segments": [
           "top_right",
           "right_top",
@@ -505,11 +532,13 @@
       {
         "zoneId": "field_1",
         "type": "field",
+        "adjacentCityZoneIds": [],
         "segments": [ "top_left", "left_top"]
       },
       {
         "zoneId": "field_2",
         "type": "field",
+        "adjacentCityZoneIds": ["city_1"],
         "segments": ["bottom_right", "bottom_left", "bottom_center", "left_bottom", "top_right"]
       }
     ]
@@ -534,11 +563,13 @@
       {
         "zoneId": "field_1",
         "type": "field",
+        "adjacentCityZoneIds": [],
         "segments": [ "top_left", "left_top"]
       },
       {
         "zoneId": "field_2",
         "type": "field",
+        "adjacentCityZoneIds": [],
         "segments": ["bottom_right", "bottom_left", "bottom_center", "left_bottom", "top_right", "right_center",  "right_top", "right_bottom"]
       }
     ]
@@ -568,11 +599,13 @@
       {
         "zoneId": "field_1",
         "type": "field",
+        "adjacentCityZoneIds": ["city_1"],
         "segments": ["right_center",  "right_top",  "bottom_right", "right_bottom"]
       },
       {
         "zoneId": "field_2",
         "type": "field",
+        "adjacentCityZoneIds": ["city_1"],
         "segments": ["bottom_left"]
       }
     ]
@@ -603,11 +636,13 @@
       {
         "zoneId": "field_1",
         "type": "field",
+        "adjacentCityZoneIds": [],
         "segments": ["bottom_right", "right_bottom"]
       },
       {
         "zoneId": "field_2",
         "type": "field",
+        "adjacentCityZoneIds": ["city_1"],
         "segments": ["bottom_left", "center", "right_top"]
       }
     ]

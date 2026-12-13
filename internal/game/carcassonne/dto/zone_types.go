@@ -10,6 +10,14 @@ const (
 	ZoneTypeCathedral ZoneType = "cathedral"
 )
 
+type TradeGood string
+
+const (
+	TradeGoodWine  TradeGood = "wine"
+	TradeGoodGrain TradeGood = "grain"
+	TradeGoodCloth TradeGood = "cloth"
+)
+
 type EdgeType string
 
 const (
@@ -73,4 +81,7 @@ type ZoneDefinition struct {
 	Segments   []ZoneSegment `json:"segments,omitempty"`
 	HasPennant bool          `json:"hasPennant,omitempty"`
 	HasInn     bool          `json:"hasInn,omitempty"`
+	TradeGood  TradeGood     `json:"tradeGood,omitempty"`
+	// Required for fields; an empty list means no adjacent city on this tile.
+	AdjacentCityZoneIDs []string `json:"adjacentCityZoneIds,omitzero"`
 }

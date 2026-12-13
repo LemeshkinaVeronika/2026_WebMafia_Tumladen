@@ -34,9 +34,15 @@ func NewAssetTileCatalog() (*AssetTileCatalog, error) {
 		return nil, fmt.Errorf("unmarshal inns and cathedrals tile catalog: %w", err)
 	}
 
-	definitions := make([]carcassonneDTO.TileDefinition, 0, len(baseDefinitions)+len(innsAndCathedralsDefinitions))
+	var tradersAndBuildersDefinitions []carcassonneDTO.TileDefinition
+	if err := json.Unmarshal(carcassonneAssets.TradersBuildersTilesJSON, &tradersAndBuildersDefinitions); err != nil {
+		return nil, fmt.Errorf("unmarshal traders and builders tile catalog: %w", err)
+	}
+
+	definitions := make([]carcassonneDTO.TileDefinition, 0, len(baseDefinitions)+len(innsAndCathedralsDefinitions)+len(tradersAndBuildersDefinitions))
 	definitions = append(definitions, baseDefinitions...)
 	definitions = append(definitions, innsAndCathedralsDefinitions...)
+	definitions = append(definitions, tradersAndBuildersDefinitions...)
 
 	if err := validateTileDefinitions(definitions); err != nil {
 		return nil, fmt.Errorf("validate tile catalog: %w", err)
@@ -51,7 +57,8 @@ func NewAssetTileCatalog() (*AssetTileCatalog, error) {
 		definitions:     definitions,
 		baseDefinitions: baseDefinitions,
 		expansionDefinitions: map[string][]carcassonneDTO.TileDefinition{
-			ExpansionInnsAndCathedrals: innsAndCathedralsDefinitions,
+			ExpansionInnsAndCathedrals:  innsAndCathedralsDefinitions,
+			ExpansionTradersAndBuilders: tradersAndBuildersDefinitions,
 		},
 		byID:        byID,
 		startTileID: "start_tile",
@@ -180,8 +187,30 @@ func validateTileDefinitions(definitions []carcassonneDTO.TileDefinition) error 
 			if zone.HasInn && zone.Type != carcassonneDTO.ZoneTypeRoad {
 				return fmt.Errorf("zone %s in tile %s has inn but is not road", zone.ZoneID, def.TileID)
 			}
-			if zone.Type == carcassonneDTO.ZoneTypeField && !zoneHasBoundarySegment(zone) && tileHasFieldEdge(def) {
-				return fmt.Errorf("field zone %s in tile %s must include a boundary segment", zone.ZoneID, def.TileID)
+			if zone.TradeGood != "" {
+				if zone.Type != carcassonneDTO.ZoneTypeCity {
+					return fmt.Errorf("zone %s in tile %s has trade good but is not city", zone.ZoneID, def.TileID)
+				}
+				switch zone.TradeGood {
+				case carcassonneDTO.TradeGoodWine, carcassonneDTO.TradeGoodGrain, carcassonneDTO.TradeGoodCloth:
+				default:
+					return fmt.Errorf("unknown trade good %q in zone %s of tile %s", zone.TradeGood, zone.ZoneID, def.TileID)
+				}
+			}
+			if zone.AdjacentCityZoneIDs != nil && zone.Type != carcassonneDTO.ZoneTypeField {
+				return fmt.Errorf("zone %s in tile %s has adjacent city references but is not field", zone.ZoneID, def.TileID)
+			}
+			if zone.Type == carcassonneDTO.ZoneTypeField && zone.AdjacentCityZoneIDs == nil {
+				return fmt.Errorf("field zone %s in tile %s must declare adjacent city references (use [] when none)", zone.ZoneID, def.TileID)
+			}
+		}
+
+		for _, zone := range def.Zones {
+			for _, cityZoneID := range zone.AdjacentCityZoneIDs {
+				city, ok := findZone(def, cityZoneID)
+				if !ok || city.Type != carcassonneDTO.ZoneTypeCity {
+					return fmt.Errorf("zone %s in tile %s references invalid adjacent city %q", zone.ZoneID, def.TileID, cityZoneID)
+				}
 			}
 		}
 
@@ -204,22 +233,6 @@ func validateTileDefinitions(definitions []carcassonneDTO.TileDefinition) error 
 	}
 
 	return nil
-}
-
-func zoneHasBoundarySegment(zone carcassonneDTO.ZoneDefinition) bool {
-	for _, segment := range zone.Segments {
-		if segment != carcassonneDTO.SegmentCenter {
-			return true
-		}
-	}
-	return false
-}
-
-func tileHasFieldEdge(def carcassonneDTO.TileDefinition) bool {
-	return def.Edges.Top == carcassonneDTO.EdgeTypeField ||
-		def.Edges.Right == carcassonneDTO.EdgeTypeField ||
-		def.Edges.Bottom == carcassonneDTO.EdgeTypeField ||
-		def.Edges.Left == carcassonneDTO.EdgeTypeField
 }
 
 func boundarySegments() []carcassonneDTO.ZoneSegment {

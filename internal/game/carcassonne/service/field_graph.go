@@ -292,19 +292,24 @@ func (e *Engine) fieldCompletedCities(
 		return nil, nil
 	}
 
-	seen := make(map[placedZoneRef]*feature)
+	adjacentCities := make(map[placedZoneRef]struct{})
 	for _, fieldRef := range graph.segmentsByRoot[root] {
 		fieldSegment := graph.fieldSegmentByRef[fieldRef]
-		cityRefs := e.adjacentCityZoneRefs(state, fieldSegment)
-		for _, cityRef := range cityRefs {
-			feature, err := e.buildFeature(state, cityRef)
-			if err != nil {
-				return nil, err
-			}
-			canonical := canonicalFeatureRef(feature)
-			if _, ok := graph.completedCityFeatures[canonical]; ok {
-				seen[canonical] = feature
-			}
+		for _, cityZoneID := range fieldSegment.Zone.AdjacentCityZoneIDs {
+			cityRef := placedZoneRef{TileInstanceID: fieldRef.TileInstanceID, ZoneID: cityZoneID}
+			adjacentCities[cityRef] = struct{}{}
+		}
+	}
+
+	seen := make(map[placedZoneRef]*feature)
+	for cityRef := range adjacentCities {
+		feature, err := e.buildFeature(state, cityRef)
+		if err != nil {
+			return nil, err
+		}
+		canonical := canonicalFeatureRef(feature)
+		if _, ok := graph.completedCityFeatures[canonical]; ok {
+			seen[canonical] = feature
 		}
 	}
 
@@ -325,88 +330,4 @@ func (e *Engine) fieldCompletedCityCount(state carcassonneDTO.GameState, graph *
 		return 0, err
 	}
 	return len(completedCities), nil
-}
-
-func (e *Engine) adjacentCityZoneRefs(state carcassonneDTO.GameState, fieldSegment fieldSegment) []placedZoneRef {
-	def, ok := e.catalog.Get(fieldSegment.Tile.TileID)
-	if !ok {
-		return nil
-	}
-
-	result := make([]placedZoneRef, 0)
-	for _, zone := range def.Zones {
-		if zone.Type != carcassonneDTO.ZoneTypeCity {
-			continue
-		}
-
-		citySegments := rotateSegments(zone.Segments, fieldSegment.Tile.Rotation)
-		if !segmentsTouch([]carcassonneDTO.ZoneSegment{fieldSegment.Segment}, citySegments) {
-			continue
-		}
-
-		result = append(result, placedZoneRef{
-			TileInstanceID: fieldSegment.Tile.InstanceID,
-			ZoneID:         zone.ZoneID,
-		})
-	}
-
-	return result
-}
-
-func segmentsTouch(a, b []carcassonneDTO.ZoneSegment) bool {
-	for _, left := range a {
-		for _, right := range b {
-			if segmentsAdjacent(left, right) {
-				return true
-			}
-		}
-	}
-	return false
-}
-
-func segmentsAdjacent(a, b carcassonneDTO.ZoneSegment) bool {
-	for _, adjacent := range adjacentSegments(a) {
-		if adjacent == b {
-			return true
-		}
-	}
-	return false
-}
-
-func adjacentSegments(segment carcassonneDTO.ZoneSegment) []carcassonneDTO.ZoneSegment {
-	switch segment {
-	case carcassonneDTO.SegmentTopLeft:
-		return []carcassonneDTO.ZoneSegment{carcassonneDTO.SegmentTopCenter, carcassonneDTO.SegmentLeftTop}
-	case carcassonneDTO.SegmentTopCenter:
-		return []carcassonneDTO.ZoneSegment{carcassonneDTO.SegmentTopLeft, carcassonneDTO.SegmentTopRight}
-	case carcassonneDTO.SegmentTopRight:
-		return []carcassonneDTO.ZoneSegment{carcassonneDTO.SegmentTopCenter, carcassonneDTO.SegmentRightTop}
-	case carcassonneDTO.SegmentRightTop:
-		return []carcassonneDTO.ZoneSegment{carcassonneDTO.SegmentTopRight, carcassonneDTO.SegmentRightCenter}
-	case carcassonneDTO.SegmentRightCenter:
-		return []carcassonneDTO.ZoneSegment{carcassonneDTO.SegmentRightTop, carcassonneDTO.SegmentRightBottom}
-	case carcassonneDTO.SegmentRightBottom:
-		return []carcassonneDTO.ZoneSegment{carcassonneDTO.SegmentRightCenter, carcassonneDTO.SegmentBottomRight}
-	case carcassonneDTO.SegmentBottomRight:
-		return []carcassonneDTO.ZoneSegment{carcassonneDTO.SegmentRightBottom, carcassonneDTO.SegmentBottomCenter}
-	case carcassonneDTO.SegmentBottomCenter:
-		return []carcassonneDTO.ZoneSegment{carcassonneDTO.SegmentBottomRight, carcassonneDTO.SegmentBottomLeft}
-	case carcassonneDTO.SegmentBottomLeft:
-		return []carcassonneDTO.ZoneSegment{carcassonneDTO.SegmentBottomCenter, carcassonneDTO.SegmentLeftBottom}
-	case carcassonneDTO.SegmentLeftBottom:
-		return []carcassonneDTO.ZoneSegment{carcassonneDTO.SegmentBottomLeft, carcassonneDTO.SegmentLeftCenter}
-	case carcassonneDTO.SegmentLeftCenter:
-		return []carcassonneDTO.ZoneSegment{carcassonneDTO.SegmentLeftBottom, carcassonneDTO.SegmentLeftTop}
-	case carcassonneDTO.SegmentLeftTop:
-		return []carcassonneDTO.ZoneSegment{carcassonneDTO.SegmentLeftCenter, carcassonneDTO.SegmentTopLeft}
-	case carcassonneDTO.SegmentCenter:
-		return []carcassonneDTO.ZoneSegment{
-			carcassonneDTO.SegmentTopCenter,
-			carcassonneDTO.SegmentRightCenter,
-			carcassonneDTO.SegmentBottomCenter,
-			carcassonneDTO.SegmentLeftCenter,
-		}
-	default:
-		return nil
-	}
 }

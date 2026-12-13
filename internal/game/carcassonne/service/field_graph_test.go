@@ -1,6 +1,7 @@
 package service
 
 import (
+	"fmt"
 	"testing"
 
 	carcassonneDTO "github.com/webmafia/tumladan/internal/game/carcassonne/dto"
@@ -105,29 +106,63 @@ func TestFinalFieldScoringCountsCompletedCityOnce(t *testing.T) {
 
 func TestFinalFieldScoringCountsFourCitiesAroundCenterField(t *testing.T) {
 	engine := testEngine(t)
-
-	state := carcassonneDTO.GameState{
-		Players: []carcassonneDTO.PlayerState{
-			{ActorID: "actor-a", MeeplesLeft: 6},
-		},
-		Board: []carcassonneDTO.PlacedTile{
-			{InstanceID: "four-cities", TileID: "castle-town-with-extra-tower", X: 0, Y: 0, Rotation: 0},
-			{InstanceID: "top-cap", TileID: "city_cap", X: 0, Y: -1, Rotation: 180},
-			{InstanceID: "right-cap", TileID: "city_cap", X: 1, Y: 0, Rotation: 270},
-			{InstanceID: "bottom-cap", TileID: "city_cap", X: 0, Y: 1, Rotation: 0},
-			{InstanceID: "left-cap", TileID: "city_cap", X: -1, Y: 0, Rotation: 90},
-		},
-		Meeples: []carcassonneDTO.PlacedMeeple{
-			{TileInstanceID: "four-cities", ZoneID: "field_1", ActorID: "actor-a"},
-		},
+	for _, rotation := range []int{0, 90, 180, 270} {
+		t.Run(fmt.Sprint(rotation), func(t *testing.T) {
+			state := carcassonneDTO.GameState{
+				Players: []carcassonneDTO.PlayerState{{ActorID: "actor-a", MeeplesLeft: 6}},
+				Board:   []carcassonneDTO.PlacedTile{{InstanceID: "four-cities", TileID: "castle-town-with-extra-tower", Rotation: rotation}},
+				Meeples: []carcassonneDTO.PlacedMeeple{{TileInstanceID: "four-cities", ZoneID: "field_1", ActorID: "actor-a"}},
+			}
+			for i, edge := range []carcassonneDTO.ZoneSegment{carcassonneDTO.SegmentTopCenter, carcassonneDTO.SegmentRightCenter, carcassonneDTO.SegmentBottomCenter, carcassonneDTO.SegmentLeftCenter} {
+				neighbor, _ := borderNeighbor(rotateSegment(edge, rotation))
+				state.Board = append(state.Board, carcassonneDTO.PlacedTile{
+					InstanceID: fmt.Sprintf("cap-%d", i), TileID: "city_cap", X: neighbor.DX, Y: neighbor.DY, Rotation: normalizeRotation(rotation + 180 + i*90),
+				})
+			}
+			if err := engine.scoreFinalFeatures(&state); err != nil {
+				t.Fatalf("scoreFinalFeatures() error = %v", err)
+			}
+			if got, want := state.Players[0].Score, 12; got != want {
+				t.Fatalf("final farmer score = %d, want %d", got, want)
+			}
+		})
 	}
+}
 
-	if err := engine.scoreFinalFeatures(&state); err != nil {
-		t.Fatalf("scoreFinalFeatures() error = %v", err)
-	}
-
-	if got, want := state.Players[0].Score, 12; got != want {
-		t.Fatalf("final farmer score = %d, want %d", got, want)
+func TestExistingBaseAndInnFieldsScoreOnlyTheirCompletedCities(t *testing.T) {
+	engine := testEngine(t)
+	for _, tc := range []struct {
+		tileID      string
+		closedEdge  carcassonneDTO.ZoneSegment
+		capRotation int
+		fieldScores []int
+	}{
+		{"start_tile", carcassonneDTO.SegmentTopCenter, 180, []int{0, 3}},
+		{"castle-town-road-hidden-by-bushes", carcassonneDTO.SegmentLeftCenter, 90, []int{3, 0, 0, 3}},
+	} {
+		for _, rotation := range []int{0, 90, 180, 270} {
+			t.Run(fmt.Sprintf("%s/%d", tc.tileID, rotation), func(t *testing.T) {
+				tile := carcassonneDTO.PlacedTile{InstanceID: "original", TileID: tc.tileID, Rotation: rotation}
+				neighbor, _ := borderNeighbor(rotateSegment(tc.closedEdge, rotation))
+				state := carcassonneDTO.GameState{Board: []carcassonneDTO.PlacedTile{
+					tile,
+					{InstanceID: "cap", TileID: "city_cap", X: neighbor.DX, Y: neighbor.DY, Rotation: normalizeRotation(rotation + tc.capRotation)},
+				}}
+				for i := range tc.fieldScores {
+					actorID := fmt.Sprintf("farmer-%d", i)
+					state.Players = append(state.Players, carcassonneDTO.PlayerState{ActorID: actorID})
+					state.Meeples = append(state.Meeples, carcassonneDTO.PlacedMeeple{TileInstanceID: tile.InstanceID, ZoneID: fmt.Sprintf("field_%d", i+1), ActorID: actorID})
+				}
+				if err := engine.scoreFinalFeatures(&state); err != nil {
+					t.Fatal(err)
+				}
+				for i, want := range tc.fieldScores {
+					if got := state.Players[i].Score; got != want {
+						t.Fatalf("field_%d score = %d, want %d", i+1, got, want)
+					}
+				}
+			})
+		}
 	}
 }
 
